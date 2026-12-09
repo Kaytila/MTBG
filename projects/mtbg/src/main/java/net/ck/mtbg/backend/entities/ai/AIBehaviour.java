@@ -13,6 +13,7 @@ import net.ck.mtbg.backend.queuing.ScheduleActivity;
 import net.ck.mtbg.backend.time.GameTime;
 import net.ck.mtbg.items.WeaponTypes;
 import net.ck.mtbg.map.MapTile;
+import net.ck.mtbg.util.communication.keyboard.framework.ActionFactory;
 import net.ck.mtbg.util.communication.keyboard.framework.KeyboardActionType;
 import net.ck.mtbg.util.communication.keyboard.gameactions.*;
 import net.ck.mtbg.util.utils.MapUtils;
@@ -21,8 +22,8 @@ import net.ck.mtbg.weather.DayNight;
 import org.apache.commons.lang3.Range;
 
 import java.awt.*;
-import java.util.Objects;
-import java.util.Random;
+import java.util.*;
+import java.util.Queue;
 
 @SuppressWarnings("PointlessBooleanExpression")
 @Log4j2
@@ -282,7 +283,19 @@ public class AIBehaviour
             }
             return;
         }
-
+        if (!e.isHostile())
+        {
+            DayNight time = MapUtils.calculateDayOrNight();
+            if (time == DayNight.DAY || time == DayNight.NIGHT)
+            {
+                NPCAction lightAction = findLightAction(e, time == DayNight.NIGHT);
+                if (lightAction != null)
+                {
+                    e.doAction(lightAction);
+                    return;
+                }
+            }
+        }
         if (e.isHostile())
         {
             if (GameConfiguration.debugNPC == true)
@@ -407,74 +420,104 @@ public class AIBehaviour
      */
     public static NPCAction calculateAction(LifeForm e)
     {
-        if (MapUtils.calculateDayOrNight() == DayNight.NIGHT)
+        DayNight time = MapUtils.calculateDayOrNight();
+
+        if (time == DayNight.DAY || time == DayNight.NIGHT)
         {
-            MapTile tile = MapUtils.getClosestLightSourceInVicinity(MapUtils.getMapTileByCoordinates(e.getMapPosition()), 17, false);
-            if (tile != null)
+            boolean desiredBurning = time == DayNight.NIGHT;
+            NPCAction lightAction = findLightAction(e, desiredBurning);
+            if (lightAction != null)
             {
-                if (GameConfiguration.debugNPC == true)
-                {
-                    logger.debug("npc {} light source to ignite", e.getId());
-                }
-                if (MapUtils.isAdjacent(e.getMapPosition(), tile.getMapPosition()))
-                {
-                    //e.look(tile);
-                    LookAction action = new LookAction();
-                    action.setGetWhere(new Point(tile.x, tile.y));
-                    e.doAction(new NPCAction(action));
-                    e.say("ITS DARK HERE - switch on");
-                }
-                else
-                {
-                    MoveAction action = new MoveAction();
-                    action.setGetWhere(new Point(tile.x, tile.y));
-                    if (GameConfiguration.debugNPC == true)
-                    {
-                        logger.debug("npc {} move towards target map position: {},{}", e.getId(), tile.x, tile.y);
-                    }
-                    e.doAction(new NPCAction(action));
-                }
+                return lightAction;
             }
-        }
-        else if (MapUtils.calculateDayOrNight() == DayNight.DAY)
-        {
-            MapTile tile = MapUtils.getClosestLightSourceInVicinity(MapUtils.getMapTileByCoordinates(e.getMapPosition()), 17, true);
-            if (tile != null)
-            {
-                if (GameConfiguration.debugNPC == true)
-                {
-                    logger.debug("light source to douse");
-                }
-                if (MapUtils.isAdjacent(e.getMapPosition(), tile.getMapPosition()))
-                {
-                    //e.look(tile);
-                    LookAction action = new LookAction();
-                    action.setGetWhere(new Point(tile.x, tile.y));
-                    e.doAction(new NPCAction(action));
-                    e.say("TURN IT OFF; WASTE");
-                }
-                else
-                {
-                    MoveAction action = new MoveAction();
-                    action.setGetWhere(new Point(tile.x, tile.y));
-                    if (GameConfiguration.debugNPC == true)
-                    {
-                        logger.debug("npc {} move towards target map position: {},{}", e.getId(), tile.x, tile.y);
-                    }
-                    e.doAction(new NPCAction(action));
-                }
-            }
-        }
-        else
-        {
-            logger.debug("shrug what to do here");
         }
 
-        if (!(e.isStatic()))
+        return e.isStatic() ? new NPCAction(new SpaceAction()) : wanderAround(e, -1);
+    }
+
+
+    private static NPCAction findLightAction(LifeForm e, boolean desiredBurning)
+    {
+        Point start = new Point(e.getMapPosition());
+        Set<Point> targets = new HashSet<>();
+
+        // Preserve the existing 17-tile search radius.
+        for (int dx = -17; dx <= 17; dx++)
         {
-            return wanderAround(e, -1);
+            for (int dy = -17; dy <= 17; dy++)
+            {
+                MapTile tile = MapUtils.getMapTileByCoordinates(start.x + dx, start.y + dy);
+                if (tile != null && tile.getFurniture() != null
+                        && tile.getFurniture().isLightSource()
+                        && tile.getFurniture().isBurning() != desiredBurning)
+                {
+                    targets.add(new Point(tile.x, tile.y));
+                }
+            }
         }
-        return new NPCAction(new SpaceAction());
+
+        if (targets.isEmpty())
+        {
+            return null;
+        }
+
+        Queue<Point> queue = new ArrayDeque<>();
+        Map<Point, KeyboardActionType> firstSteps = new HashMap<>();
+        Set<Point> visited = new HashSet<>();
+        queue.add(start);
+        visited.add(start);
+
+        int[][] offsets = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        KeyboardActionType[] directions = {
+                KeyboardActionType.NORTH, KeyboardActionType.EAST,
+                KeyboardActionType.SOUTH, KeyboardActionType.WEST
+        };
+
+        while (!queue.isEmpty())
+        {
+            Point position = queue.remove();
+
+            // Looking is allowed from any adjacent tile, including diagonals.
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    Point target = new Point(position.x + dx, position.y + dy);
+                    if (targets.contains(target))
+                    {
+                        if (position.equals(start))
+                        {
+                            LookAction action = new LookAction();
+                            action.setGetWhere(target);
+                            return new NPCAction(action);
+                        }
+
+                        return new NPCAction(ActionFactory.createAction(firstSteps.get(position)));
+                    }
+                }
+            }
+
+            if (e.isStatic())
+            {
+                continue;
+            }
+
+            for (int i = 0; i < offsets.length; i++)
+            {
+                Point next = new Point(
+                        position.x + offsets[i][0], position.y + offsets[i][1]);
+                MapTile tile = MapUtils.getMapTileByCoordinates(next.x, next.y);
+
+                if (tile != null && !tile.isBlocked() && visited.add(next))
+                {
+                    firstSteps.put(next, position.equals(start)
+                            ? directions[i] : firstSteps.get(position));
+                    queue.add(next);
+                }
+            }
+        }
+
+        return null;
     }
 
 

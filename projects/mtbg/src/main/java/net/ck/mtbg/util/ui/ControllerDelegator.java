@@ -184,33 +184,34 @@ public class ControllerDelegator
         }
     }
 
-    public static void handleKeyBoardActionMOVE(GameController gameController, AbstractKeyboardAction action)
+    public static void handleKeyBoardActionMOVE(
+            GameController gameController, AbstractKeyboardAction action)
     {
-        logger.info("move");
-        if (UIStateMachine.isMouseOutsideOfGrid() == true)
+        if (UIStateMachine.isSelectTile())
+        {
+            logger.info("Tile selection is already active");
+            return;
+        }
+
+        if (UIStateMachine.isMouseOutsideOfGrid())
         {
             CursorUtils.centerCursorOnPlayer();
         }
 
-        if (UIStateMachine.isSelectTile() == true)
-        {
-            logger.info("select tile is active, dont do anything");
-        }
-        else
-        {
-            action.setHaveNPCAction(false);
-            TimerManager.getIdleTimer().stop();
-            UIStateMachine.setSelectTile(true);
-            UIStateMachine.setCurrentSelectedTile(MapUtils.calculateMapTileUnderCursor(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation())));
-            WindowBuilder.getGridCanvas().paint(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()).x - 10, CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()).y - 10, GameConfiguration.tileSize + 20, GameConfiguration.tileSize + 20);
+        action.setHaveNPCAction(false);
+        TimerManager.getIdleTimer().stop();
+        gameController.setCurrentAction(action);
+        UIStateMachine.setSelectTile(true);
 
-            CursorUtils.calculateCursorFromGridPosition(Game.getCurrent().getCurrentPlayer(), MouseInfo.getPointerInfo().getLocation());
-            MapTile tile = MapUtils.calculateMapTileUnderCursor(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()));
-            //TODO why is get currect Action null?
-            //TODO action framework needs to be cleaned up
-            action.setGetWhere(new Point(tile.getX(), tile.getY()));
-            gameController.setCurrentAction(action);
-        }
+        Point mouse = MouseInfo.getPointerInfo().getLocation();
+        Point relativeMouse = CursorUtils.calculateRelativeMousePosition(mouse);
+        UIStateMachine.setCurrentSelectedTile(
+                MapUtils.calculateMapTileUnderCursor(relativeMouse));
+        WindowBuilder.getGridCanvas().paint(
+                relativeMouse.x - 10, relativeMouse.y - 10,
+                GameConfiguration.tileSize + 20, GameConfiguration.tileSize + 20);
+        CursorUtils.calculateCursorFromGridPosition(
+                Game.getCurrent().getCurrentPlayer(), mouse);
     }
 
     public static void handleKeyBoardActionATTACK(GameController gameController, AbstractKeyboardAction action)
