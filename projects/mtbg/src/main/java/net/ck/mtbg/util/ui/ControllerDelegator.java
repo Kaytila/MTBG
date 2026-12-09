@@ -236,52 +236,53 @@ public class ControllerDelegator
         }
         else
         {
-            //logger.info("attack");
-            if (UIStateMachine.isMouseOutsideOfGrid() == true)
+            var player = Game.getCurrent().getCurrentPlayer();
+            var weapon = player.getWeapon();
+
+            Point canvas = WindowBuilder.getGridCanvas().getLocationOnScreen();
+            Point playerCenter = NPCUtils.calculatePlayerPosition();
+            Point playerScreen = new Point(
+                    canvas.x + playerCenter.x,
+                    canvas.y + playerCenter.y);
+
+            Point mouse = MouseInfo.getPointerInfo().getLocation();
+            if (UIStateMachine.isMouseOutsideOfGrid()
+                    || weapon == null
+                    || weapon.getType() != WeaponTypes.RANGED)
             {
-                CursorUtils.centerCursorOnPlayer();
+                CursorUtils.moveMouse(playerScreen);
+                UIStateMachine.setMouseOutsideOfGrid(false);
+                mouse = playerScreen;
             }
+
             action.setHaveNPCAction(false);
             TimerManager.getIdleTimer().stop();
-            //ranged
-            if (Game.getCurrent().getCurrentPlayer().getWeapon() != null)
+
+            if (weapon != null && weapon.getType() == WeaponTypes.RANGED)
             {
-                if (Game.getCurrent().getCurrentPlayer().getWeapon().getType().equals(WeaponTypes.RANGED))
-                {
-                    action.setOldMousePosition(MouseInfo.getPointerInfo().getLocation());
-                    Point relativePoint = WindowBuilder.getGridCanvas().getLocationOnScreen();
-                    CursorUtils.moveMouse(new Point(NPCUtils.calculatePlayerPosition().x + relativePoint.x, NPCUtils.calculatePlayerPosition().y + relativePoint.y));
-                    action.setSourceCoordinates(NPCUtils.calculatePlayerPosition());
-                    CursorUtils.moveMouse(action.getOldMousePosition());
-
-                    UIStateMachine.setSelectTile(true);
-                    UIStateMachine.setCurrentSelectedTile(MapUtils.calculateMapTileUnderCursor(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation())));
-                    WindowBuilder.getGridCanvas().paint(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()).x - 10, CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()).y - 10, GameConfiguration.tileSize + 20, GameConfiguration.tileSize + 20);
-
-                    CursorUtils.calculateCursorFromGridPosition(Game.getCurrent().getCurrentPlayer(), MouseInfo.getPointerInfo().getLocation());
-                    gameController.setCurrentAction(action);
-                }
-                //melee
-                else
-                {
-                    logger.info("real melee");
-                    CursorUtils.centerCursorOnPlayer();
-                    UIStateMachine.setSelectTile(true);
-                    UIStateMachine.setCurrentSelectedTile(MapUtils.calculateMapTileUnderCursor(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation())));
-                    WindowBuilder.getGridCanvas().paint(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()).x - 10, CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()).y - 10, GameConfiguration.tileSize + 20, GameConfiguration.tileSize + 20);
-
-                    gameController.setCurrentAction(action);
-                }
+                action.setOldMousePosition(mouse);
+                action.setSourceCoordinates(playerCenter);
             }
-            //no weapon, also use melee for now
-            else
+
+            gameController.setCurrentAction(action);
+            UIStateMachine.setSelectTile(true);
+
+            mouse = CursorUtils.limitMouseMovementToRange(gameController.getAttackRange(), mouse);
+            Point relativeMouse = CursorUtils.calculateRelativeMousePosition(mouse);
+            MapTile tile = MapUtils.calculateMapTileUnderCursor(relativeMouse);
+
+            if (tile == null)
             {
-                logger.info("unarmed melee");
-                CursorUtils.centerCursorOnPlayer();
-                UIStateMachine.setSelectTile(true);
-                //CursorUtils.limitMouseMovementToRange(1);
-                gameController.setCurrentAction(action);
+                CursorUtils.moveMouse(playerScreen);
+                mouse = playerScreen;
+                relativeMouse = CursorUtils.calculateRelativeMousePosition(mouse);
+                tile = MapUtils.calculateMapTileUnderCursor(relativeMouse);
             }
+
+            UIStateMachine.setCurrentMousePosition(mouse);
+            UIStateMachine.setCurrentSelectedTile(tile);
+            WindowBuilder.getGridCanvas().paint();
+            CursorUtils.calculateCursorFromGridPosition(player, mouse);
         }
     }
 

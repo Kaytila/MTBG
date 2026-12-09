@@ -369,65 +369,58 @@ public class GameController implements WindowListener, ActionListener, MouseList
         {
             return;
         }
-        UIStateMachine.setCurrentMousePosition(MouseInfo.getPointerInfo().getLocation());
-        //
-        if (UIStateMachine.isSelectTile() == true)
+
+        Point mouse = MouseInfo.getPointerInfo().getLocation();
+        if (UIStateMachine.isSelectTile()
+                && getCurrentAction() != null
+                && getCurrentAction().getType() == KeyboardActionType.ATTACK)
         {
-            if (MapUtils.calculateMapTileUnderCursor(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation())) != null)
+            mouse = CursorUtils.limitMouseMovementToRange(getAttackRange(), mouse);
+        }
+
+        UIStateMachine.setCurrentMousePosition(mouse);
+        Point relativeMouse = CursorUtils.calculateRelativeMousePosition(mouse);
+        MapTile tile = MapUtils.calculateMapTileUnderCursor(relativeMouse);
+
+        if (UIStateMachine.isSelectTile())
+        {
+            if (tile != null)
             {
-                if (UIStateMachine.getCurrentSelectedTile() != MapUtils.calculateMapTileUnderCursor(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation())))
+                if (UIStateMachine.getCurrentSelectedTile() != tile)
                 {
-                    UIStateMachine.setCurrentSelectedTile(MapUtils.calculateMapTileUnderCursor(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation())));
+                    UIStateMachine.setCurrentSelectedTile(tile);
                     WindowBuilder.getGridCanvas().paint();
-                    //WindowBuilder.getGridCanvas().paint(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()).x - 10, CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation()).y - 10 , GameConfiguration.tileSize + 20, GameConfiguration.tileSize + 20 );
-                    //logger.debug("calling paint");
                 }
-                else
-                {
-                    //logger.debug("same tile is selected, do not redraw");
-                }
+            }
+            else if (UIStateMachine.getCurrentSelectedTile() == null)
+            {
+                CursorUtils.centerCursorOnPlayer();
             }
             else
             {
-                //logger.info("no tile");
-                if (UIStateMachine.getCurrentSelectedTile() == null)
-                {
-                    CursorUtils.centerCursorOnPlayer();
-                }
-                else
-                {
-                    Point relativePoint = WindowBuilder.getGridCanvas().getLocationOnScreen();
-                    Point p = MapUtils.calculateUIPositionFromMapOffset(UIStateMachine.getCurrentSelectedTile().getMapPosition());
-                    CursorUtils.moveMouse(new Point(p.x * GameConfiguration.tileSize + relativePoint.x + GameConfiguration.tileSize / 2, p.y * GameConfiguration.tileSize + relativePoint.y + GameConfiguration.tileSize / 2));
-                }
+                Point canvas = WindowBuilder.getGridCanvas().getLocationOnScreen();
+                Point selected = MapUtils.calculateUIPositionFromMapOffset(
+                        UIStateMachine.getCurrentSelectedTile().getMapPosition());
+                CursorUtils.moveMouse(new Point(
+                        selected.x * GameConfiguration.tileSize + canvas.x + GameConfiguration.tileSize / 2,
+                        selected.y * GameConfiguration.tileSize + canvas.y + GameConfiguration.tileSize / 2));
             }
         }
         else
         {
-            if (MapUtils.calculateMapTileUnderCursor(CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation())) == null)
-            {
-                UIStateMachine.setMouseOnEmptyGridField(true);
-                //logger.debug("select tile is not active");
-            }
-            else
-            {
-                UIStateMachine.setMouseOnEmptyGridField(false);
-            }
+            UIStateMachine.setMouseOnEmptyGridField(tile == null);
         }
 
-
-        if (getCurrentAction() != null)
-        {
-            if (getCurrentAction().getType().equals(KeyboardActionType.ATTACK))
-            {
-                if (Game.getCurrent().getCurrentPlayer().getWeapon() != null)
-                {
-                    CursorUtils.limitMouseMovementToRange(Game.getCurrent().getCurrentPlayer().getWeapon().getRange());
-                }
-            }
-        }
-        CursorUtils.calculateCursorFromGridPosition(Game.getCurrent().getCurrentPlayer(), MouseInfo.getPointerInfo().getLocation());
+        CursorUtils.calculateCursorFromGridPosition(Game.getCurrent().getCurrentPlayer(), mouse);
     }
+
+
+    public int getAttackRange()
+    {
+        var weapon = Game.getCurrent().getCurrentPlayer().getWeapon();
+        return weapon != null ? weapon.getRange() : 1;
+    }
+
 
     @Override
     public void mousePressed(MouseEvent e)

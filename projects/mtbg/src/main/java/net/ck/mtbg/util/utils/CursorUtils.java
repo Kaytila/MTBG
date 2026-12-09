@@ -95,36 +95,36 @@ public class CursorUtils
      * do not allow mouse movement outside of it
      * if its outside of the position check last position then go back?
      *
-     * @param i - the range of the weapon
+     *
      */
-    public static void limitMouseMovementToRange(int i)
+    public static Point limitMouseMovementToRange(int range, Point mouse)
     {
-        //logger.info("limit mouse movement");
-        int Px = (Game.getCurrent().getCurrentPlayer().getUIPosition().x * GameConfiguration.tileSize) + (GameConfiguration.tileSize / 2);
-        int Py = (Game.getCurrent().getCurrentPlayer().getUIPosition().y * GameConfiguration.tileSize) + (GameConfiguration.tileSize / 2);
-        Point relativePoint = WindowBuilder.getGridCanvas().getLocationOnScreen();
-        int playerCenterX = Px + relativePoint.x;
-        int playerCenterY = Py + relativePoint.y;
-
-        Range<Integer> rangeX = Range.between(playerCenterX - ((GameConfiguration.tileSize * i) + (GameConfiguration.tileSize / 2)), playerCenterX + (GameConfiguration.tileSize * i) + (GameConfiguration.tileSize / 2));
-        Range<Integer> rangeY = Range.between(playerCenterY - ((GameConfiguration.tileSize * i) + (GameConfiguration.tileSize / 2)), playerCenterY + (GameConfiguration.tileSize * i) + (GameConfiguration.tileSize / 2));
-
-        Point mousePosition = MouseInfo.getPointerInfo().getLocation();
-
-        if (UIStateMachine.getLastMousePosition() == null)
+        if (range < 0)
         {
-            UIStateMachine.setLastMousePosition(MouseInfo.getPointerInfo().getLocation());
+            throw new IllegalArgumentException("Weapon range cannot be negative");
         }
 
-        if (rangeX.contains(mousePosition.x) && (rangeY.contains(mousePosition.y)))
+        int tileSize = GameConfiguration.tileSize;
+        Point playerTile = Game.getCurrent().getCurrentPlayer().getUIPosition();
+        Point canvasLocation = WindowBuilder.getGridCanvas().getLocationOnScreen();
+
+        int tileX = canvasLocation.x + playerTile.x * tileSize;
+        int tileY = canvasLocation.y + playerTile.y * tileSize;
+
+        int minX = tileX - range * tileSize;
+        int maxX = tileX + (range + 1) * tileSize - 1;
+        int minY = tileY - range * tileSize;
+        int maxY = tileY + (range + 1) * tileSize - 1;
+
+        Point clamped = new Point(
+                Math.max(minX, Math.min(mouse.x, maxX)),
+                Math.max(minY, Math.min(mouse.y, maxY)));
+
+        if (!clamped.equals(mouse))
         {
-            UIStateMachine.setLastMousePosition(MouseInfo.getPointerInfo().getLocation());
+            moveMouse(clamped);
         }
-        else
-        {
-            //get back to last position
-            moveMouse(UIStateMachine.getLastMousePosition());
-        }
+        return clamped;
     }
 
     /**
