@@ -64,6 +64,8 @@ public interface LifeForm
 
     Point getOriginalMapPosition();
 
+    void setOriginalMapPosition(Point point);
+
     LifeFormState getState();
 
     void setState(LifeFormState state);
@@ -93,7 +95,6 @@ public interface LifeForm
     void setTargetMapPosition(Point targetMapPosition);
 
     boolean isPatrolling();
-
 
     void setPatrolling(boolean patrolling);
 

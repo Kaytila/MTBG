@@ -4,7 +4,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.backend.actions.NPCAction;
-import net.ck.mtbg.backend.actions.PlayerAction;
 import net.ck.mtbg.backend.applications.Game;
 import net.ck.mtbg.backend.configuration.GameConfiguration;
 import net.ck.mtbg.backend.entities.entities.LifeForm;
@@ -183,7 +182,7 @@ public class AIBehaviour
             {
                 logger.debug("npc {} action in queue: {}", e.getId(), e.getQueuedActions().peek());
             }
-            e.doAction(new PlayerAction(e.getQueuedActions().poll()));
+            e.doAction(new NPCAction(e.getQueuedActions().poll()));
         }
         else
         {
@@ -543,7 +542,7 @@ public class AIBehaviour
             }
             if (e.getOriginalMapPosition() == null)
             {
-                e.setOriginalTargetMapPosition(new Point(e.getMapPosition()));
+                e.setOriginalMapPosition(new Point(e.getMapPosition()));
             }
 
             final Range<Integer> rangeX = Range.of(e.getOriginalMapPosition().x - 2, e.getOriginalMapPosition().x + 2);

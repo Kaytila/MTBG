@@ -166,6 +166,12 @@ public class Player extends AbstractEntity
         return null;
     }
 
+    @Override
+    public void setOriginalMapPosition(Point point)
+    {
+
+    }
+
     public NPCType getType()
     {
         return NPCType.PLAYER;
