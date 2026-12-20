@@ -11,6 +11,8 @@ import net.ck.mtbg.items.WeaponTypes;
 import net.ck.mtbg.map.Map;
 import net.ck.mtbg.map.MapTile;
 import net.ck.mtbg.map.TileTypes;
+import net.ck.mtbg.ui.state.UIState;
+import net.ck.mtbg.ui.state.UIStateMachine;
 import net.ck.mtbg.util.communication.keyboard.gameactions.AbstractKeyboardAction;
 import net.ck.mtbg.util.communication.keyboard.gameactions.EnterAction;
 import org.junit.jupiter.api.AfterEach;
@@ -58,6 +60,26 @@ class MapSwitchTest
         if (originalCurrentMap != null)
         {
             Game.getCurrent().setCurrentMap(originalCurrentMap);
+        }
+    }
+
+    @Test
+    void settingEntityPositionDoesNotBlockCurrentMapWhileUiIsActive()
+    {
+        originalMaps = Game.getCurrent().getMaps();
+        originalCurrentMap = Game.getCurrent().getCurrentMap();
+        UIState originalState = UIStateMachine.getUiState();
+        try
+        {
+            Map map = createMap("position-test", 3, 3);
+            Game.getCurrent().setCurrentMap(map);
+            UIStateMachine.setUiState(UIState.OPENED);
+            new DummyEntity(1, new Point(1, 1));
+            assertFalse(map.mapTiles[1][1].isBlocked());
+        }
+        finally
+        {
+            UIStateMachine.setUiState(originalState);
         }
     }
 
@@ -179,6 +201,12 @@ class MapSwitchTest
         public Point getOriginalMapPosition()
         {
             return new Point(originalMapPosition.x, originalMapPosition.y);
+        }
+
+        @Override
+        public void setOriginalMapPosition(Point point)
+        {
+            originalMapPosition.setLocation(point);
         }
 
         @Override
@@ -323,4 +351,3 @@ class MapSwitchTest
         }
     }
 }
-

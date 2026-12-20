@@ -5,7 +5,6 @@ import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.backend.configuration.GameConfiguration;
 import net.ck.mtbg.ui.listeners.game.OptionsDialogChangeListener;
-import net.ck.mtbg.util.communication.keyboard.framework.WindowClosingAction;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,26 +17,21 @@ public class OptionsDialog extends AbstractDialog
     public OptionsDialog(JFrame owner, String title, boolean modal)
     {
         super(owner, title, modal);
-        setTitle(title);
-        //why does this need to be there?
-        this.setBounds(0, 0, 300, 500);
-        this.setLocationRelativeTo(owner);
-        final WindowClosingAction dispatchClosing = new WindowClosingAction(this);
-        root = this.getRootPane();
-        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(escapeStroke, dispatchWindowClosingActionMapKey);
-        root.getActionMap().put(dispatchWindowClosingActionMapKey, dispatchClosing);
-        this.setUndecorated(true);
+        setSize(500, 400);
         JPanel panel = new JPanel();
+        panel.setOpaque(false);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        this.setContentPane(panel);
+        contentPanel.add(panel, BorderLayout.CENTER);
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         /**
          * victory wait option
          */
         JPanel victoryPanel = new JPanel();
+        victoryPanel.setOpaque(false);
         victoryPanel.setLayout(new BoxLayout(victoryPanel, BoxLayout.X_AXIS));
         JLabel victoryLabel = new JLabel("Victory music time:");
+        victoryLabel.setForeground(new Color(235, 222, 190));
         victoryPanel.add(victoryLabel);
         JSlider victoryWait = new JSlider(JSlider.HORIZONTAL, 1, 10, GameConfiguration.victoryWait / 1000);
         victoryWait.setToolTipText("victory");
@@ -56,8 +50,10 @@ public class OptionsDialog extends AbstractDialog
          */
 
         JPanel volumePanel = new JPanel();
+        volumePanel.setOpaque(false);
         volumePanel.setLayout(new BoxLayout(volumePanel, BoxLayout.X_AXIS));
         JLabel volumeLabel = new JLabel("Volume:");
+        volumeLabel.setForeground(new Color(235, 222, 190));
         volumePanel.add(volumeLabel);
         JSlider volumeWait = new JSlider(JSlider.HORIZONTAL, 0, 10, GameConfiguration.volume);
         volumeWait.setToolTipText("volume");
@@ -72,8 +68,10 @@ public class OptionsDialog extends AbstractDialog
 
 
         JPanel loopMusicPanel = new JPanel();
+        loopMusicPanel.setOpaque(false);
         loopMusicPanel.setLayout(new BoxLayout(loopMusicPanel, BoxLayout.X_AXIS));
         JLabel loopMusicLabel = new JLabel("Loop Music:");
+        loopMusicLabel.setForeground(new Color(235, 222, 190));
         JCheckBox loopMusicCheckbox = new JCheckBox();
         loopMusicCheckbox.setSelected(GameConfiguration.loopMusic);
         loopMusicCheckbox.addItemListener(listener);
@@ -82,8 +80,10 @@ public class OptionsDialog extends AbstractDialog
         panel.add(loopMusicPanel);
 
         JPanel loopTitleMusicPanel = new JPanel();
+        loopTitleMusicPanel.setOpaque(false);
         loopTitleMusicPanel.setLayout(new BoxLayout(loopTitleMusicPanel, BoxLayout.X_AXIS));
         JLabel loopTitleMusicLabel = new JLabel("Loop Title Music:");
+        loopTitleMusicLabel.setForeground(new Color(235, 222, 190));
         JCheckBox loopTitleMusicCheckbox = new JCheckBox();
         loopTitleMusicCheckbox.setSelected(GameConfiguration.loopTitleMusic);
         loopTitleMusicCheckbox.addItemListener(listener);
@@ -91,12 +91,11 @@ public class OptionsDialog extends AbstractDialog
         loopTitleMusicPanel.add(loopTitleMusicCheckbox);
         panel.add(loopTitleMusicPanel);
 
-        panel.add(addButtonswithLayout());
+        addButtons();
         for (Component comp : panel.getComponents())
         {
             ((JComponent) comp).setAlignmentX(Component.LEFT_ALIGNMENT);
         }
 
-        this.setVisible(true);
     }
 }

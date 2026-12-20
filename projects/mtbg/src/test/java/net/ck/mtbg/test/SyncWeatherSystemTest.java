@@ -67,6 +67,47 @@ public class SyncWeatherSystemTest
     }
 
     @Test
+    public void factoryCreatesAsynchronousSystemForUnsyncedWeather()
+    {
+        Map map = createWeatherMap(true, false, 9);
+        Game.getCurrent().setCurrentMap(map);
+
+        AbstractWeatherSystem weatherSystem = WeatherSystemFactory.createWeatherSystem(map);
+
+        assertInstanceOf(AsyncWeatherSystem.class, weatherSystem);
+        assertFalse(weatherSystem.isSynchronized());
+        assertEquals(9, weatherSystem.getRandomness());
+    }
+
+    @Test
+    public void fixedWeatherOverridesSynchronizedSetting()
+    {
+        Map map = createWeatherMap(true, true, 9);
+        map.setFixedWeather(WeatherTypes.RAIN);
+        Game.getCurrent().setCurrentMap(map);
+
+        AbstractWeatherSystem weatherSystem = WeatherSystemFactory.createWeatherSystem(map);
+
+        assertInstanceOf(FixedWeatherSystem.class, weatherSystem);
+        assertEquals(WeatherTypes.RAIN, weatherSystem.getCurrentWeather().getType());
+        weatherSystem.checkWeather();
+        assertEquals(WeatherTypes.RAIN, weatherSystem.getCurrentWeather().getType());
+    }
+
+    @Test
+    public void disabledWeatherUsesFixedSystem()
+    {
+        Map map = createWeatherMap(false, false, 3);
+        map.setFixedWeather(WeatherTypes.NONE);
+        Game.getCurrent().setCurrentMap(map);
+
+        AbstractWeatherSystem weatherSystem = WeatherSystemFactory.createWeatherSystem(map);
+
+        assertInstanceOf(FixedWeatherSystem.class, weatherSystem);
+        assertEquals(WeatherTypes.NONE, weatherSystem.getCurrentWeather().getType());
+    }
+
+    @Test
     public void switchWeatherSetsNoneWhenCurrentMapHasNoWeatherSystem()
     {
         Map map = createWeatherMap(false, false, 3);

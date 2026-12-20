@@ -7,7 +7,6 @@ import net.ck.mtbg.backend.entities.ActionStates;
 import net.ck.mtbg.backend.entities.entities.LifeForm;
 import net.ck.mtbg.backend.entities.entities.LifeFormState;
 import net.ck.mtbg.map.MapTile;
-import net.ck.mtbg.ui.state.UIState;
 import net.ck.mtbg.ui.state.UIStateMachine;
 import net.ck.mtbg.util.communication.graphics.AnimatedRepresentationChanged;
 import net.ck.mtbg.util.utils.ImageManager;
@@ -27,7 +26,7 @@ public class AnimationSystemTimerTask extends TimerTask
     {
         if (Game.getCurrent().isRunning() == true)
         {
-            if ((UIStateMachine.getUiState().equals(UIState.ACTIVATED)) || (UIStateMachine.getUiState().equals(UIState.OPENED)))
+            if (UIStateMachine.isUiActive())
             {
                 // random variant
                 //logger.info("running");
@@ -61,7 +60,7 @@ public class AnimationSystemTimerTask extends TimerTask
                     }
                 }
             }
-            if ((UIStateMachine.getUiState().equals(UIState.ACTIVATED)) || (UIStateMachine.getUiState().equals(UIState.OPENED)))
+            if (UIStateMachine.isUiActive())
             {
                 if (GameConfiguration.debugEvents == true)
                 {

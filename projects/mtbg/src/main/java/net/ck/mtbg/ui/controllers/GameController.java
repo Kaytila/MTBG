@@ -956,7 +956,7 @@ public class GameController implements WindowListener, ActionListener, MouseList
         }
 
         javax.swing.SwingUtilities.invokeLater(() ->
-                DialogFactory.createDialog(WindowBuilder.getFrame(), "Message", false, null, message, null));
+                DialogFactory.createDialog(WindowBuilder.getFrame(), "Message", true, null, message, null));
     }
 
     public void moveCursorOnGrid(AbstractKeyboardAction action)
@@ -976,11 +976,7 @@ public class GameController implements WindowListener, ActionListener, MouseList
             //Game.getCurrent().getSoundSystemNoThread().startMusic();
             NoiseManager.getMusicSystemNoThread().continueMusic();
         }
-        if (UIStateMachine.isSelectTile() == true)
-        {
-
-        }
-        else
+        if (UIStateMachine.isIdleTimerAllowed())
         {
             TimerManager.getIdleTimer().start();
         }
@@ -1044,7 +1040,10 @@ public class GameController implements WindowListener, ActionListener, MouseList
         {
             NoiseManager.getMusicSystemNoThread().continueMusic();
         }
-        TimerManager.getIdleTimer().start();
+        if (UIStateMachine.isIdleTimerAllowed())
+        {
+            TimerManager.getIdleTimer().start();
+        }
     }
 
     @Override

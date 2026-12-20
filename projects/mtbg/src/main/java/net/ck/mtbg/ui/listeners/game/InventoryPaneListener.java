@@ -120,7 +120,11 @@ public class InventoryPaneListener implements ActionListener, ItemListener, List
     {
         if (e.getClickCount() == 2 && !e.isConsumed() && e.getButton() == MouseEvent.BUTTON1)
         {
-            if (getAction().getType().equals(KeyboardActionType.DROP))
+            if (getInventoryPane().getSelectedValue() == null)
+            {
+                return;
+            }
+            if (getAction() != null && getAction().getType().equals(KeyboardActionType.DROP))
             {
                 e.consume();
                 if (GameConfiguration.debugEvents == true)
@@ -144,7 +148,8 @@ public class InventoryPaneListener implements ActionListener, ItemListener, List
                 // logger.info("double click");
                 if (getInventoryPane().getSelectedValue().isContainer())
                 {
-                    containerDialog = new ContainerDialog((JFrame) getInventoryPane().getOwner(), getInventoryPane().getSelectedValue().getName() + " " + "contents", false, (((Utility) getInventoryPane().getSelectedValue()).getInventory()));
+                    containerDialog = new ContainerDialog(getInventoryPane().getParentDialog(), getInventoryPane().getSelectedValue().getName() + " " + "contents", true, (((Utility) getInventoryPane().getSelectedValue()).getInventory()));
+                    containerDialog.showDialog();
                     //logger.info("inventory: {}", ((Utility) getInventoryPane().getSelectedValue()).getInventory());
                 }
             }

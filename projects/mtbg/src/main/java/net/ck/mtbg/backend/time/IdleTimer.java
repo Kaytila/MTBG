@@ -38,8 +38,8 @@ public class IdleTimer extends Timer
             if (GameConfiguration.debugTimers == true)
             {
                 logger.debug("timer is paused, dont start again");
-                return;
             }
+            return;
         }
         if (GameConfiguration.debugTimers == true)
         {

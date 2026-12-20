@@ -11,11 +11,10 @@ import net.ck.mtbg.ui.components.game.InventoryImagePanel;
 import net.ck.mtbg.ui.components.game.WeaponPanel;
 import net.ck.mtbg.ui.dnd.EQPanelTransferHandler;
 import net.ck.mtbg.ui.listeners.game.EQPanelMouseListener;
-import net.ck.mtbg.ui.listeners.game.WindowClosingListener;
-import net.ck.mtbg.util.communication.keyboard.framework.WindowClosingAction;
 import net.ck.mtbg.util.utils.ImageUtils;
 
 import javax.swing.*;
+import java.awt.*;
 
 @Log4j2
 @Getter
@@ -27,17 +26,11 @@ public class EQDialog extends AbstractDialog
     public EQDialog(JFrame owner, String title, boolean modal)
     {
         super(owner, title, modal);
-        setTitle(title);
-        this.setBounds(0, 0, GameConfiguration.dialogWidth, GameConfiguration.dialogHeight);
-        this.setLayout(null);
-        this.setLocationRelativeTo(owner);
-        final WindowClosingAction dispatchClosing = new WindowClosingAction(this);
-        final WindowClosingListener windowClosingListener = new WindowClosingListener();
-        this.addWindowListener(windowClosingListener);
-        root = this.getRootPane();
-        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(escapeStroke, dispatchWindowClosingActionMapKey);
-        root.getActionMap().put(dispatchWindowClosingActionMapKey, dispatchClosing);
-        this.setUndecorated(true);
+        setSize(GameConfiguration.dialogWidth + 44, GameConfiguration.dialogHeight + 110);
+        JPanel equipmentPanel = new JPanel(null);
+        equipmentPanel.setOpaque(false);
+        equipmentPanel.setPreferredSize(new Dimension(GameConfiguration.dialogWidth, GameConfiguration.dialogHeight));
+        contentPanel.add(equipmentPanel, BorderLayout.CENTER);
         addButtons();
 
         int left = 0;
@@ -48,9 +41,9 @@ public class EQDialog extends AbstractDialog
          * Inventory Image Panel
          */
         InventoryImagePanel inventoryImagePanel = new InventoryImagePanel();
-        inventoryImagePanel.setBounds(((this.getWidth() / 2) - (ImageUtils.getInventoryImage().getWidth() / 2)), GameConfiguration.elipseSize, ImageUtils.getInventoryImage().getWidth(), ImageUtils.getInventoryImage().getHeight());
+        inventoryImagePanel.setBounds(((GameConfiguration.dialogWidth / 2) - (ImageUtils.getInventoryImage().getWidth() / 2)), GameConfiguration.elipseSize, ImageUtils.getInventoryImage().getWidth(), ImageUtils.getInventoryImage().getHeight());
         inventoryImagePanel.setVisible(true);
-        this.add(inventoryImagePanel);
+        equipmentPanel.add(inventoryImagePanel);
 
         /**
          * HEAD, TORSO, HANDS, WAIST, NECK, FEET, LEGS, FINGER, SHIELD, BACKPACK
@@ -64,7 +57,7 @@ public class EQDialog extends AbstractDialog
         headPanel.addMouseListener(new EQPanelMouseListener(headPanel));
         headPanel.setTransferHandler(new EQPanelTransferHandler(headPanel));
         headPanel.setVisible(true);
-        this.add(headPanel);
+        equipmentPanel.add(headPanel);
 
         //left side
         EQPanel neckPanel = new EQPanel();
@@ -73,7 +66,7 @@ public class EQDialog extends AbstractDialog
         neckPanel.setToolTipText(neckPanel.getArmorPosition().toString());
         neckPanel.addMouseListener(new EQPanelMouseListener(neckPanel));
         neckPanel.setVisible(true);
-        this.add(neckPanel);
+        equipmentPanel.add(neckPanel);
         left++;
 
         EQPanel torsoPanel = new EQPanel();
@@ -82,7 +75,7 @@ public class EQDialog extends AbstractDialog
         torsoPanel.setToolTipText(torsoPanel.getArmorPosition().toString());
         torsoPanel.addMouseListener(new EQPanelMouseListener(torsoPanel));
         torsoPanel.setVisible(true);
-        this.add(torsoPanel);
+        equipmentPanel.add(torsoPanel);
         left++;
 
         EQPanel shieldPanel = new EQPanel();
@@ -91,7 +84,7 @@ public class EQDialog extends AbstractDialog
         shieldPanel.setToolTipText(shieldPanel.getArmorPosition().toString());
         shieldPanel.addMouseListener(new EQPanelMouseListener(shieldPanel));
         shieldPanel.setVisible(true);
-        this.add(shieldPanel);
+        equipmentPanel.add(shieldPanel);
         left++;
 
         EQPanel fingerPanel = new EQPanel();
@@ -100,7 +93,7 @@ public class EQDialog extends AbstractDialog
         fingerPanel.setToolTipText(fingerPanel.getArmorPosition().toString());
         fingerPanel.addMouseListener(new EQPanelMouseListener(fingerPanel));
         fingerPanel.setVisible(true);
-        this.add(fingerPanel);
+        equipmentPanel.add(fingerPanel);
 
         //right side
         EQPanel backpackPanel = new EQPanel();
@@ -109,7 +102,7 @@ public class EQDialog extends AbstractDialog
         backpackPanel.setToolTipText(backpackPanel.getArmorPosition().toString());
         backpackPanel.addMouseListener(new EQPanelMouseListener(backpackPanel));
         backpackPanel.setVisible(true);
-        this.add(backpackPanel);
+        equipmentPanel.add(backpackPanel);
         right++;
 
         EQPanel waistPanel = new EQPanel();
@@ -118,7 +111,7 @@ public class EQDialog extends AbstractDialog
         waistPanel.setToolTipText(waistPanel.getArmorPosition().toString());
         waistPanel.addMouseListener(new EQPanelMouseListener(waistPanel));
         waistPanel.setVisible(true);
-        this.add(waistPanel);
+        equipmentPanel.add(waistPanel);
         right++;
 
         EQPanel handPanel = new EQPanel();
@@ -127,7 +120,7 @@ public class EQDialog extends AbstractDialog
         handPanel.setToolTipText(handPanel.getArmorPosition().toString());
         handPanel.addMouseListener(new EQPanelMouseListener(handPanel));
         handPanel.setVisible(true);
-        this.add(handPanel);
+        equipmentPanel.add(handPanel);
         right++;
 
         EQPanel legsPanel = new EQPanel();
@@ -136,7 +129,7 @@ public class EQDialog extends AbstractDialog
         legsPanel.setToolTipText(legsPanel.getArmorPosition().toString());
         legsPanel.addMouseListener(new EQPanelMouseListener(legsPanel));
         legsPanel.setVisible(true);
-        this.add(legsPanel);
+        equipmentPanel.add(legsPanel);
         right++;
 
         WeaponPanel weaponPanel = new WeaponPanel();
@@ -144,7 +137,7 @@ public class EQDialog extends AbstractDialog
         weaponPanel.setWeaponType(WeaponTypes.MELEE);
         weaponPanel.setToolTipText(weaponPanel.getWeaponType().toString());
         weaponPanel.setVisible(true);
-        this.add(weaponPanel);
+        equipmentPanel.add(weaponPanel);
 
         //bottom middle
         EQPanel feetPanel = new EQPanel();
@@ -153,8 +146,6 @@ public class EQDialog extends AbstractDialog
         feetPanel.setToolTipText(feetPanel.getArmorPosition().toString());
         feetPanel.addMouseListener(new EQPanelMouseListener(feetPanel));
         feetPanel.setVisible(true);
-        this.add(feetPanel);
-
-        this.setVisible(true);
+        equipmentPanel.add(feetPanel);
     }
 }

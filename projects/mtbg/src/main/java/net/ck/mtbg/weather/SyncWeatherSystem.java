@@ -11,17 +11,19 @@ public class SyncWeatherSystem extends AbstractWeatherSystem
 {
 
 
-	/**
-	 * start with sunny weather always :)
-	 */
-	public SyncWeatherSystem(int randomness) {
-		super(randomness);
-		logger.error("initializing synchronized Weather");
-		setSynchronized(true);
-	}
+    /**
+     * start with sunny weather always :)
+     */
+    public SyncWeatherSystem(int randomness)
+    {
+        super(randomness);
+        logger.info("initializing synchronized Weather");
+        setSynchronized(true);
+    }
 
-	public void getWeather() {
-		checkWeather();
-		logger.info(getCurrentWeather().getType().name());
-	}
+    public void getWeather()
+    {
+        checkWeather();
+        logger.info(getCurrentWeather().getType().name());
+    }
 }

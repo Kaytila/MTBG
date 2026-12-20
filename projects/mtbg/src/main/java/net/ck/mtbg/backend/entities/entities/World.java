@@ -190,6 +190,12 @@ public class World extends AbstractEntity
     }
 
     @Override
+    public void setOriginalMapPosition(Point point)
+    {
+        
+    }
+
+    @Override
     public boolean isRanged()
     {
         return false;
@@ -418,6 +424,7 @@ public class World extends AbstractEntity
                     n1.setVictim(Game.getCurrent().getCurrentPlayer());
                     Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
                     tile.setLifeForm(n1);
+                    tile.setBlocked(true);
                     n1.setUIPosition(MapUtils.calculateUIPositionFromMapOffset(n1.getMapPosition()));
                     Game.getCurrent().getCurrentMap().setSpawnCounter(Game.getCurrent().getCurrentMap().getSpawnCounter() + 1);
                     if (GameConfiguration.debugWorld == true)

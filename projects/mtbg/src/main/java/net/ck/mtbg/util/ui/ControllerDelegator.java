@@ -162,7 +162,7 @@ public class ControllerDelegator
             UIStateMachine.setSelectTile(false);
             gameController.getCurrentAction().setHaveNPCAction(false);
             gameController.getCurrentAction().setGetWhere(new Point(tile.getX(), tile.getY()));
-            DialogFactory.createDialog(WindowBuilder.getFrame(), "Talk", false, gameController.getCurrentAction(), null, tile.getLifeForm());
+            DialogFactory.createDialog(WindowBuilder.getFrame(), "Talk", true, gameController.getCurrentAction(), null, tile.getLifeForm());
             logger.info("talk: {}", "");
             TimerManager.getIdleTimer().stop();
             gameController.runActions(gameController.getCurrentAction());
@@ -348,7 +348,8 @@ public class ControllerDelegator
 
             CursorUtils.calculateCursorFromGridPosition(Game.getCurrent().getCurrentPlayer(), MouseInfo.getPointerInfo().getLocation());
             gameController.setCurrentAction(action);
-            DialogFactory.createDialog(WindowBuilder.getFrame(), "Inventory", false, action, null, null);
+            gameController.setCurrentItemInHand(null);
+            DialogFactory.createDialog(WindowBuilder.getFrame(), "Inventory", true, action, null, null);
         }
     }
 
@@ -431,7 +432,7 @@ public class ControllerDelegator
 
             logger.info("zstats as separate event type, lets not add this to the action queue");
             TimerManager.getIdleTimer().stop();
-            DialogFactory.createDialog(WindowBuilder.getFrame(), "Z-Stats", false, action, null, null);
+            DialogFactory.createDialog(WindowBuilder.getFrame(), "Z-Stats", true, action, null, null);
             logger.info("stats: {}", Game.getCurrent().getCurrentPlayer().getAttributes());
         }
     }
@@ -448,7 +449,7 @@ public class ControllerDelegator
             action.setHaveNPCAction(false);
             logger.info("inventory as separate event type, lets not add this to the action queue");
 
-            DialogFactory.createDialog(WindowBuilder.getFrame(), "Inventory", false, action, null, null);
+            DialogFactory.createDialog(WindowBuilder.getFrame(), "Inventory", true, action, null, null);
             CursorUtils.calculateCursorFromGridPosition(Game.getCurrent().getCurrentPlayer(), MouseInfo.getPointerInfo().getLocation());
         }
     }
@@ -499,7 +500,7 @@ public class ControllerDelegator
         {
             TimerManager.getIdleTimer().stop();
             action.setHaveNPCAction(false);
-            DialogFactory.createDialog(WindowBuilder.getFrame(), "Equipment", false, action, null, null);
+            DialogFactory.createDialog(WindowBuilder.getFrame(), "Equipment", true, action, null, null);
         }
     }
 
@@ -518,7 +519,7 @@ public class ControllerDelegator
         {
             TimerManager.getIdleTimer().stop();
             action.setHaveNPCAction(false);
-            DialogFactory.createDialog(WindowBuilder.getFrame(), "Options", false, null, null, null);
+            DialogFactory.createDialog(WindowBuilder.getFrame(), "Options", true, null, null, null);
         }
     }
 
@@ -588,7 +589,7 @@ public class ControllerDelegator
             }
             else
             {
-                DialogFactory.createDialog(WindowBuilder.getFrame(), "Talk", false, gameController.getCurrentAction(), null, npc);
+                DialogFactory.createDialog(WindowBuilder.getFrame(), "Talk", true, gameController.getCurrentAction(), null, npc);
                 logger.info("talk: {}", "");
                 TimerManager.getIdleTimer().stop();
             }
@@ -725,7 +726,7 @@ public class ControllerDelegator
         {
             TimerManager.getIdleTimer().stop();
             action.setHaveNPCAction(false);
-            DialogFactory.createDialog(WindowBuilder.getFrame(), "Map", false, null, null, null);
+            DialogFactory.createDialog(WindowBuilder.getFrame(), "Map", true, null, null, null);
         }
     }
 

@@ -84,6 +84,7 @@ public class MapEditorCanvasListener implements MouseListener, MouseMotionListen
                             MapTile mapTile = MapUtils.getMapTileByCoordinates(MapEditorApplication.getCurrent().getMap(), uiCoordinate.x, uiCoordinate.y);
                             npc.setMapPosition(uiCoordinate.x, uiCoordinate.y);
                             mapTile.setLifeForm(npc);
+                            mapTile.setBlocked(true);
                             MapEditorApplication.getCurrent().getMap().mapTiles[mapTile.getMapPosition().x][mapTile.getMapPosition().y] = mapTile;
                             logger.debug("maptile: {}", mapTile);
                         }
@@ -141,7 +142,7 @@ public class MapEditorCanvasListener implements MouseListener, MouseMotionListen
                         else if (source.getText().equals("edit npc"))
                         {
                             logger.debug("open edit NPC Dialog here");
-                            DialogFactory.createDialog(MapEditorController.getCurrent().getMapEditorFrame(), "Edit NPC", false, null, null, null);
+                            DialogFactory.createDialog(MapEditorController.getCurrent().getMapEditorFrame(), "Edit NPC", true, null, null, null);
                         }
                         // now it must be a tile type all other types, better not use all of these individually
                         else

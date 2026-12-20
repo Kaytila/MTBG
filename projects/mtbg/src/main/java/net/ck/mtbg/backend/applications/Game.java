@@ -547,6 +547,7 @@ public class Game implements Runnable, Serializable
         }
 
         Game.getCurrent().getCurrentMap().mapTiles[getCurrentPlayer().getMapPosition().x][getCurrentPlayer().getMapPosition().y].setLifeForm(getCurrentPlayer());
+        Game.getCurrent().getCurrentMap().mapTiles[getCurrentPlayer().getMapPosition().x][getCurrentPlayer().getMapPosition().y].setBlocked(true);
 
 
         Set<ArmorPositions> positions = Game.getCurrent().getCurrentPlayer().getWearEquipment().keySet();
@@ -583,13 +584,11 @@ public class Game implements Runnable, Serializable
                 if (UIStateMachine.isUiOpen())
                 {
                     EventBus.getDefault().post(new MapRenderRequestedEvent(false, "gameLoop"));
-                    long timeTaken = System.nanoTime() - startTime;
-
-                    if (timeTaken < GameConfiguration.targetTime)
-                    {
-                        // Frame-rate control: park until target frame time is reached
-                        LockSupport.parkNanos(GameConfiguration.targetTime - timeTaken);
-                    }
+                }
+                long remaining = GameConfiguration.targetTime - (System.nanoTime() - startTime);
+                if (remaining > 0)
+                {
+                    LockSupport.parkNanos(remaining);
                 }
             }
         }
@@ -658,7 +657,10 @@ public class Game implements Runnable, Serializable
             logger.debug("fire game state changed in finishMapSwitch");
         }
         EventBus.getDefault().post(new GameStateChanged(Game.getCurrent().getCurrentMap().getGameState()));
-        TimerManager.getIdleTimer().start();
+        if (TimerManager.getIdleTimer() != null)
+        {
+            TimerManager.getIdleTimer().start();
+        }
         //TODO clear running schedules? how? currently they are on NPC.
         if (oldMap.getLifeForms() != null && !oldMap.getLifeForms().isEmpty())
         {
@@ -758,5 +760,4 @@ public class Game implements Runnable, Serializable
 
     }
 }
-
 

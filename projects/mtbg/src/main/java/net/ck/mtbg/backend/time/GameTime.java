@@ -11,7 +11,7 @@ import org.greenrobot.eventbus.EventBus;
 import java.io.Serializable;
 
 /**
- * So Game Time starts with 0:0:0 at day 1, month 1, year 1.
+ * Game time starts at 00:00 on day 1, month 1, year 0.
  * An hour has 60 minutes,
  * a day has 24 hours,
  * a month has 30 days.
@@ -65,74 +65,40 @@ public class GameTime implements Serializable
     }
 
     /**
-     * advance the game time by amount minutes
+     * Advance the game time by the given number of minutes. Negative values
+     * move the clock backwards.
+     * The old fields are set to the time before this advance. One event is
+     * posted with the largest changed calendar unit, or a null type if no
+     * field changed.
      *
-     * @param minutes - the minutes that have passed
-     * @return the current game time
+     * @param minutes the number of minutes to advance
+     * @return this game time
+     * @throws ArithmeticException if the resulting year cannot fit in an int
      */
     public GameTime advanceTime(int minutes)
     {
-        int remainingMinutes = 0;
-        int remainingHours = 0;
-        int remainingDays = 0;
-        int remainingMonths = 0;
-        int hours = 0;
-        int days = 0;
-        int months = 0;
-        int years = 0;
+        long totalMinutes = (((((long) currentYear * 12 + currentMonth - 1) * 30
+                + currentDay - 1) * 24 + currentHour) * 60 + currentMinute) + minutes;
+        long totalHours = Math.floorDiv(totalMinutes, 60);
+        long totalDays = Math.floorDiv(totalHours, 24);
+        long totalMonths = Math.floorDiv(totalDays, 30);
+        int year = Math.toIntExact(Math.floorDiv(totalMonths, 12));
 
-        if (getCurrentMinute() + minutes < 60)
-        {
-            setCurrentMinute(getCurrentMinute() + minutes);
-        }
-        else
-        {
-            hours = Math.floorDiv((getCurrentMinute() + minutes), 60);
-            remainingMinutes = (getCurrentMinute() + minutes) % 60;
+        oldMinute = currentMinute;
+        oldHour = currentHour;
+        oldDay = currentDay;
+        oldMonth = currentMonth;
+        oldYear = currentYear;
 
-            if (getCurrentHour() + hours < 24)
-            {
-                setCurrentHour(getCurrentHour() + hours);
-                setCurrentMinute(remainingMinutes);
-            }
-            else
-            {
-                days = Math.floorDiv((getCurrentHour() + hours), 24);
-                remainingHours = (getCurrentHour() + hours) % 24;
-
-                //we have 12 * 30 days here in this world :P
-                if (getCurrentDay() + days < 30)
-                {
-                    setCurrentDay(getCurrentDay() + days);
-                    setCurrentHour(remainingHours);
-                }
-                else
-                {
-                    months = Math.floorDiv((getCurrentDay() + days), 30);
-                    remainingDays = (getCurrentDay() + days) % 30;
-
-                    if (getCurrentMonth() + months < 12)
-                    {
-                        setCurrentMonth(getCurrentMonth() + months);
-                        setCurrentDay(remainingDays);
-                    }
-                    // we are at years
-                    else
-                    {
-                        years = Math.floorDiv((getCurrentMonth() + months), 12);
-                        setCurrentYear(getCurrentYear() + years);
-                        setCurrentMonth(remainingMonths);
-                        setCurrentDay(remainingDays);
-                        setCurrentHour(remainingHours);
-                        setCurrentMinute(remainingMinutes);
-                    }
-                }
-            }
-        }
+        currentMinute = (int) Math.floorMod(totalMinutes, 60);
+        currentHour = (int) Math.floorMod(totalHours, 24);
+        currentDay = (int) Math.floorMod(totalDays, 30) + 1;
+        currentMonth = (int) Math.floorMod(totalMonths, 12) + 1;
+        currentYear = year;
 
         if (GameConfiguration.debugTime == true)
         {
-            logger.info("minutes: {}, hours: {}, days: {}, months: {}, years: {}, remainingMinutes: {}, remaining hours: {}, remaining days: {}, remaining months: {},", minutes, hours, days, months, years, remainingMinutes, remainingHours, remainingDays, remainingMonths);
+            logger.info("advanced game time by {} minutes", minutes);
             logger.info("current time: {}", this);
         }
 

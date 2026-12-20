@@ -8,14 +8,12 @@ import net.ck.mtbg.ui.components.game.SpellbookPane;
 import net.ck.mtbg.ui.models.game.SpellBookListDataModel;
 
 import javax.swing.event.MouseInputListener;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.MouseMotionListener;
+import java.awt.event.*;
 
 @Log4j2
 @Getter
 @Setter
-public class LeftSpellBookPagePanelMouseListener implements MouseListener, MouseMotionListener, MouseInputListener
+public class LeftSpellBookPagePanelMouseListener implements MouseListener, MouseMotionListener, MouseInputListener, ActionListener
 {
     private SpellbookPane spellbookPane;
 
@@ -38,6 +36,17 @@ public class LeftSpellBookPagePanelMouseListener implements MouseListener, Mouse
 
     @Override
     public void mouseReleased(MouseEvent e)
+    {
+        turnPage();
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e)
+    {
+        turnPage();
+    }
+
+    private void turnPage()
     {
         //logger.debug("mouse clicked on left page");
         if (Game.getCurrent().getCurrentPlayer().decreaseLevel())

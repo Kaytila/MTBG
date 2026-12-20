@@ -1343,3 +1343,4 @@ Schritt 4: Idle-Timer an Game-Mode statt UI-State koppeln
 2026-06-25: fixed a bug or two. updated roadmap. added stubs for scheduling, quests, dialogues.
 2026-12-14: forgot to add a log message for the last commit. fixed error message with AI behaviour calling PCAction
             instead of NPCAction. Fixed a bug with OriginalMapPosition.
+2026-12-20: added a lot of tests. updated all dialogs. fixed a few bugs.

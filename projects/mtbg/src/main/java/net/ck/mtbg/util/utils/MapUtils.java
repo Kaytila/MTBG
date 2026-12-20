@@ -41,8 +41,16 @@ public class MapUtils
     private static final int middle = (int) (double) (GameConfiguration.numberOfTiles / 2);
 
 
+    /**
+     * Returns the tile on the specified map, or null if the coordinates are outside it.
+     */
     public static MapTile getMapTileByCoordinates(Map map, int x, int y)
     {
+        if (x < 0 || y < 0 || x >= map.getSize().x || y >= map.getSize().y
+                || x >= map.mapTiles.length || map.mapTiles[x] == null || y >= map.mapTiles[x].length)
+        {
+            return null;
+        }
         return map.mapTiles[x][y];
     }
 
@@ -79,22 +87,21 @@ public class MapUtils
         return points;
     }
 
+    /**
+     * Returns map coordinates indexed by viewport x and y, including off-map positions.
+     */
     public static Point[][] getVisibleMapPointsAroundPlayerAsArray()
     {
         Point[][] points = new Point[GameConfiguration.numberOfTiles][GameConfiguration.numberOfTiles];
         Point center = Game.getCurrent().getCurrentPlayer().getMapPosition();
-        //top left corner tile
-
-        int maxX = center.x + middle;
         int minX = center.x - middle;
-        int maxY = center.y + middle;
         int minY = center.y - middle;
 
-        for (int x = minX; x <= maxX; x++)
+        for (int x = 0; x < points.length; x++)
         {
-            for (int y = minY; y <= maxY; y++)
+            for (int y = 0; y < points[x].length; y++)
             {
-                points[x][y] = new Point(x, y);
+                points[x][y] = new Point(minX + x, minY + y);
             }
         }
         return points;

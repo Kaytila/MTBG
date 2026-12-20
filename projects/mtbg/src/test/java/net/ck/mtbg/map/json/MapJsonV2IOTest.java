@@ -2,12 +2,13 @@ package net.ck.mtbg.map.json;
 
 import org.junit.jupiter.api.Test;
 
+import java.awt.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 class MapJsonV2IOTest
 {
@@ -82,5 +83,55 @@ class MapJsonV2IOTest
             Files.deleteIfExists(tempFile);
         }
     }
-}
 
+    @Test
+    void roundTripPreservesExitInventoryFlagsAndEscapedText() throws IOException
+    {
+        MapJsonV2 model = new MapJsonV2();
+        MapJsonV2.MapData map = new MapJsonV2.MapData();
+        map.setName("Cave \"North\"\nLevel 2");
+        map.setSize(MapJsonV2.PositionData.fromPoint(new Point(5, 6)));
+        model.setMap(map);
+
+        MapJsonV2.TileData tile = new MapJsonV2.TileData();
+        tile.setPosition(MapJsonV2.PositionData.fromPoint(new Point(2, 3)));
+        tile.setType("WOODDOORCLOSED");
+        tile.setFurnitureId(12);
+        tile.setLock(7);
+        tile.setInventoryItemIds(Arrays.asList(10, null, 20));
+        MapJsonV2.FlagsData flags = new MapJsonV2.FlagsData();
+        flags.setBlocked(true);
+        flags.setOpenable(true);
+        flags.setBlocksLOS(true);
+        tile.setFlags(flags);
+        MapJsonV2.ExitData exit = new MapJsonV2.ExitData();
+        exit.setTargetMap("Town");
+        exit.setTargetCoordinates(MapJsonV2.PositionData.fromPoint(new Point(4, 1)));
+        MapJsonV2.MessageData message = new MapJsonV2.MessageData();
+        message.setDescription("Enter \"Town\"");
+        message.setRepeat(true);
+        message.setMessageType("ENTER");
+        exit.setMessage(message);
+        tile.setExit(exit);
+        map.getTiles().add(tile);
+
+        MapJsonV2 result = MapJsonV2IO.fromJson(MapJsonV2IO.toJson(model));
+        MapJsonV2.TileData resultTile = result.getMap().getTiles().get(0);
+        assertEquals(map.getName(), result.getMap().getName());
+        assertEquals(5, result.getMap().getSize().getX());
+        assertEquals(6, result.getMap().getSize().getY());
+        assertEquals(12, resultTile.getFurnitureId());
+        assertEquals(7, resultTile.getLock());
+        assertEquals(Arrays.asList(10, null, 20), resultTile.getInventoryItemIds());
+        assertTrue(resultTile.getFlags().isBlocked());
+        assertTrue(resultTile.getFlags().isOpenable());
+        assertTrue(resultTile.getFlags().isBlocksLOS());
+        assertEquals("Town", resultTile.getExit().getTargetMap());
+        assertEquals(4, resultTile.getExit().getTargetCoordinates().getX());
+        assertEquals(1, resultTile.getExit().getTargetCoordinates().getY());
+        assertEquals("Enter \"Town\"", resultTile.getExit().getMessage().getDescription());
+        assertEquals("ENTER", resultTile.getExit().getMessage().getMessageType());
+        assertTrue(resultTile.getExit().getMessage().isRepeat());
+        assertNull(resultTile.getLegacy());
+    }
+}

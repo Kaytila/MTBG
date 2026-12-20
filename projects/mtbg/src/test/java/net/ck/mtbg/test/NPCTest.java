@@ -7,6 +7,8 @@ import net.ck.mtbg.backend.entities.attributes.AttributeTypes;
 import net.ck.mtbg.backend.entities.entities.*;
 import net.ck.mtbg.backend.queuing.Schedule;
 import net.ck.mtbg.backend.queuing.ScheduleActivity;
+import net.ck.mtbg.backend.state.GameState;
+import net.ck.mtbg.backend.state.GameStateMachine;
 import net.ck.mtbg.backend.time.GameTime;
 import net.ck.mtbg.items.FurnitureItem;
 import net.ck.mtbg.items.Weapon;
@@ -15,9 +17,11 @@ import net.ck.mtbg.map.Map;
 import net.ck.mtbg.map.MapTile;
 import net.ck.mtbg.map.TileTypes;
 import net.ck.mtbg.run.RunGame;
+import net.ck.mtbg.util.communication.keyboard.framework.KeyboardActionType;
 import net.ck.mtbg.util.communication.keyboard.gameactions.*;
 import net.ck.mtbg.util.communication.time.GameTimeChangeType;
 import net.ck.mtbg.util.communication.time.GameTimeChanged;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.*;
 
 import java.awt.*;
@@ -31,7 +35,10 @@ public class NPCTest
     private ArrayList<Map> originalMaps;
     private Map originalCurrentMap;
     private Point originalPlayerPosition;
+    private final List<NPC> createdNpcs = new ArrayList<>();
     private GameTime originalGameTime;
+    private Player originalPlayer;
+    private GameState originalGameState;
 
     @BeforeAll
     static void setUpBeforeClass()
@@ -103,13 +110,29 @@ public class NPCTest
     {
         originalMaps = Game.getCurrent().getMaps();
         originalCurrentMap = Game.getCurrent().getCurrentMap();
-        originalPlayerPosition = new Point(Game.getCurrent().getCurrentPlayer().getMapPosition());
+        originalPlayer = Game.getCurrent().getCurrentPlayer();
+        originalPlayerPosition = new Point(originalPlayer.getMapPosition());
+        Player player = new Player(0);
+        player.setMapPosition(new Point(originalPlayerPosition));
+        player.setHealth(100);
+        Game.getCurrent().setCurrentPlayer(player);
         originalGameTime = Game.getCurrent().getGameTime();
+        originalGameState = GameStateMachine.getCurrent().getCurrentState();
+        Game.getCurrent().setGameTime(new GameTime());
     }
 
     @AfterEach
     void restoreGameState()
     {
+        for (NPC npc : createdNpcs)
+        {
+            if (EventBus.getDefault().isRegistered(npc))
+            {
+                EventBus.getDefault().unregister(npc);
+            }
+        }
+        createdNpcs.clear();
+        GameStateMachine.getCurrent().setCurrentState(originalGameState);
         if (originalMaps != null)
         {
             Game.getCurrent().setMaps(originalMaps);
@@ -120,7 +143,7 @@ public class NPCTest
         }
         if (originalPlayerPosition != null)
         {
-            Game.getCurrent().getCurrentPlayer().setMapPosition(new Point(originalPlayerPosition));
+            Game.getCurrent().setCurrentPlayer(originalPlayer);
         }
         if (originalGameTime != null)
         {
@@ -131,7 +154,7 @@ public class NPCTest
     @Test
     void defaultConstructorSetsExpectedNpcDefaults()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
 
         assertAll(
                 () -> assertNotNull(npc.getQueuedActions()),
@@ -146,7 +169,7 @@ public class NPCTest
     @Test
     void initializeSetsOriginalMapPositionWhenMissing()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setType(NPCType.WARRIOR);
         npc.setMapPosition(new Point(2, 3));
         npc.setOriginalMapPosition(null);
@@ -159,7 +182,7 @@ public class NPCTest
     @Test
     void initializeCanBeCalledMultipleTimesWithoutEventBusRegistrationError()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setType(NPCType.WARRIOR);
         npc.setMapPosition(new Point(1, 1));
 
@@ -172,7 +195,7 @@ public class NPCTest
     @Test
     void pointConstructorSetsOriginalAndCurrentMapPosition()
     {
-        NPC npc = new NPC(5, new Point(4, 1));
+        NPC npc = track(new NPC(5, new Point(4, 1)));
 
         assertEquals(new Point(4, 1), npc.getMapPosition());
         assertEquals(new Point(4, 1), npc.getOriginalMapPosition());
@@ -181,7 +204,7 @@ public class NPCTest
     @Test
     void wieldWeaponRequiresWeaponInInventoryAndEmptyHand()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         Weapon sword = createWeapon(101, "test-sword", WeaponTypes.MELEE);
         Weapon bow = createWeapon(102, "test-bow", WeaponTypes.RANGED);
         npc.setWeapon(null);
@@ -197,7 +220,7 @@ public class NPCTest
     @Test
     void setOriginalTargetMapPositionStoresPoint()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         Point target = new Point(7, 8);
 
         npc.setOriginalTargetMapPosition(target);
@@ -208,7 +231,7 @@ public class NPCTest
     @Test
     void onMessageEventActivatesEligibleScheduleActivity()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         Schedule schedule = new Schedule(npc);
         schedule.setActive(true);
 
@@ -272,7 +295,7 @@ public class NPCTest
     @Test
     void sayAndSearchDoNotThrow()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
 
         assertAll(
                 () -> assertDoesNotThrow(() -> npc.say("Hallo")),
@@ -373,7 +396,7 @@ public class NPCTest
     @Test
     void isRangedChecksWeaponAndInventory()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         Weapon melee = createWeapon(301, "club", WeaponTypes.MELEE);
         Weapon ranged = createWeapon(302, "bow", WeaponTypes.RANGED);
         npc.getInventory().getInventory().clear();
@@ -392,7 +415,7 @@ public class NPCTest
     @Test
     void switchWeaponEquipsRequestedWeaponType()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         Weapon melee = createWeapon(401, "axe", WeaponTypes.MELEE);
         Weapon ranged = createWeapon(402, "crossbow", WeaponTypes.RANGED);
         npc.setWeapon(null);
@@ -420,8 +443,10 @@ public class NPCTest
 
         boolean result = npc.moveTo(map.mapTiles[3][1]);
 
-        assertFalse(result);
+        assertTrue(result);
         assertEquals(new Point(2, 1), npc.getMapPosition());
+        assertEquals(1, npc.getQueuedActions().getActionList().size());
+        assertEquals(KeyboardActionType.EAST, npc.getQueuedActions().peek().getType());
     }
 
     // ─── Edge Cases ──────────────────────────────────────────────────────────────
@@ -469,7 +494,7 @@ public class NPCTest
     @Test
     void getPropertiesExposesLevelAndPatrolling()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setLevel(3);
         npc.setPatrolling(true);
 
@@ -661,7 +686,7 @@ public class NPCTest
     @Test
     void wieldWeaponReturnsFalseWhenWeaponNotInInventory()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setWeapon(null);
         npc.getInventory().getInventory().clear();
         Weapon sword = createWeapon(501, "not-in-inventory-sword", WeaponTypes.MELEE);
@@ -676,7 +701,7 @@ public class NPCTest
     @Test
     void isRangedReturnsFalseWithNoWeaponAndEmptyInventory()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setWeapon(null);
         npc.getInventory().getInventory().clear();
 
@@ -686,7 +711,7 @@ public class NPCTest
     @Test
     void copyConstructorCopiesKeyFields()
     {
-        NPC original = new NPC();
+        NPC original = track(new NPC());
         original.setId(50);
         original.setLevel(3);
         original.setType(NPCType.WARRIOR);
@@ -696,7 +721,7 @@ public class NPCTest
         original.setHostile(true);
         original.getMobasks().put("hallo", "Guten Tag!");
 
-        NPC copy = new NPC(original);
+        NPC copy = track(new NPC(original));
 
         assertAll(
                 () -> assertEquals(original.getId(), copy.getId(), "ID sollte kopiert werden"),
@@ -711,7 +736,7 @@ public class NPCTest
     @Test
     void copyConstructorCreatesIndependentMutableState()
     {
-        NPC original = new NPC();
+        NPC original = track(new NPC());
         original.setId(51);
         original.setType(NPCType.WARRIOR);
         original.setMapPosition(new Point(5, 6));
@@ -728,7 +753,7 @@ public class NPCTest
         schedule.add(activity);
         original.setSchedule(schedule);
 
-        NPC copy = new NPC(original);
+        NPC copy = track(new NPC(original));
         copy.getMapPosition().move(9, 9);
         copy.getMobasks().put("new", "entry");
         copy.getAttributes().get(AttributeTypes.STRENGTH).setValue(99);
@@ -749,7 +774,7 @@ public class NPCTest
     @Test
     void scheduleActivityNotActivatedBeforeStartTime()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         Schedule schedule = new Schedule(npc);
         schedule.setActive(true);
 
@@ -774,7 +799,7 @@ public class NPCTest
     @Test
     void scheduleActivityIgnoredWhenScheduleInactive()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         Schedule schedule = new Schedule(npc);
         schedule.setActive(false);   // Schedule deaktiviert
 
@@ -796,7 +821,7 @@ public class NPCTest
     @Test
     void decreaseHealthSetsUnconsciousAtExactZero()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setHealth(10);
 
         npc.decreaseHealth(10);   // 10 - 10 = 0
@@ -811,7 +836,7 @@ public class NPCTest
     @Test
     void decreaseHealthSetsDead()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setHealth(10);
 
         npc.decreaseHealth(15);   // 10 - 15 = -5 < 0
@@ -824,7 +849,7 @@ public class NPCTest
     @Test
     void switchWeaponToUnavailableTypeKeepsWeaponNull()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setWeapon(null);
         npc.getInventory().getInventory().clear();
         Weapon melee = createWeapon(601, "npc-sword", WeaponTypes.MELEE);
@@ -839,7 +864,7 @@ public class NPCTest
     @Test
     void getPropertiesAlwaysContainsBothEntriesRegardlessOfPatrolling()
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setLevel(2);
         npc.setPatrolling(false);
 
@@ -852,9 +877,15 @@ public class NPCTest
         );
     }
 
+    private NPC track(NPC npc)
+    {
+        createdNpcs.add(npc);
+        return npc;
+    }
+
     private NPC createNpc(int id, Point position)
     {
-        NPC npc = new NPC();
+        NPC npc = track(new NPC());
         npc.setId(id);
         npc.setType(NPCType.WARRIOR);
         npc.setMapPosition(new Point(position));

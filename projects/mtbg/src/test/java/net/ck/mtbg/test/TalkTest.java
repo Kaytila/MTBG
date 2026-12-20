@@ -9,12 +9,13 @@ import org.junit.jupiter.api.*;
 
 import java.awt.*;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 @Log4j2
 public class TalkTest
 {
+    private TestGameFixture fixture;
 
     @BeforeAll
     public static void setUpBeforeClass()
@@ -22,7 +23,6 @@ public class TalkTest
         logger.info("GameTest: setupBeforeClass begin");
         System.setProperty("mtbg.testMode", "true");
         RunGame.startGame(false);
-        Game.getCurrent().getCurrentMap().getLifeForms().clear();
         logger.info("GameTest: setupBeforeClass end");
     }
 
@@ -36,14 +36,13 @@ public class TalkTest
     @BeforeEach
     public void setUp()
     {
-        Game.getCurrent().addPlayers(null);
+        fixture = new TestGameFixture(8, 8);
     }
 
     @AfterEach
     public void tearDown()
     {
-        logger.debug("clean up lifeforms");
-        Game.getCurrent().getCurrentMap().getLifeForms().clear();
+        fixture.close();
     }
 
     @Test
@@ -57,10 +56,9 @@ public class TalkTest
         n1.initialize();
         n1.getMobasks().put("hello", "Hello!");
         String answer = Game.getCurrent().getCurrentPlayer().talk(n1, "hello");
-        assertFalse(answer.isEmpty(), "Antwort auf bekanntes Stichwort sollte nicht leer sein");
+        assertEquals("Hello!", answer);
 
         answer = Game.getCurrent().getCurrentPlayer().talk(n1, "fuck");
         assertNull(answer, "Unbekanntes Stichwort sollte null zurückgeben");
     }
 }
-

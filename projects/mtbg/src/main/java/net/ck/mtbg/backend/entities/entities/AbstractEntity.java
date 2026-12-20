@@ -16,7 +16,10 @@ import net.ck.mtbg.backend.entities.attributes.Attributes;
 import net.ck.mtbg.backend.entities.skills.AbstractSkill;
 import net.ck.mtbg.backend.entities.skills.AbstractSpell;
 import net.ck.mtbg.backend.queuing.CommandQueue;
-import net.ck.mtbg.backend.state.*;
+import net.ck.mtbg.backend.state.AnimationStateManager;
+import net.ck.mtbg.backend.state.GameState;
+import net.ck.mtbg.backend.state.ItemManager;
+import net.ck.mtbg.backend.state.TimerManager;
 import net.ck.mtbg.items.*;
 import net.ck.mtbg.map.Map;
 import net.ck.mtbg.map.MapTile;
@@ -364,29 +367,27 @@ public abstract class AbstractEntity implements LifeForm, Serializable
 
     public GetAction lookAroundForItems()
     {
-        Point north = new Point(getMapPosition().x, (getMapPosition().y - 1));
-        Point east = new Point(getMapPosition().x + 1, (getMapPosition().y));
-        Point south = new Point(getMapPosition().x, (getMapPosition().y + 1));
-        Point west = new Point(getMapPosition().x - 1, (getMapPosition().y));
-        GetAction getAction = null;
-
-        if ((north.x >= 0 && north.y >= 0) && (!(Objects.requireNonNull(MapUtils.getMapTileByCoordinatesAsPoint(north)).getInventory().isEmpty())))
+        Point position = getMapPosition();
+        Point size = Game.getCurrent().getCurrentMap().getSize();
+        Point[] neighbors = {
+                new Point(position.x, position.y - 1),
+                new Point(position.x + 1, position.y),
+                new Point(position.x, position.y + 1),
+                new Point(position.x - 1, position.y)
+        };
+        for (Point neighbor : neighbors)
         {
-            getAction = new GetAction(north);
+            if (neighbor.x >= 0 && neighbor.y >= 0 && neighbor.x < size.x && neighbor.y < size.y)
+            {
+                MapTile tile = Objects.requireNonNull(MapUtils.getMapTileByCoordinatesAsPoint(neighbor),
+                        "Missing map tile at " + neighbor);
+                if (!tile.getInventory().isEmpty())
+                {
+                    return new GetAction(neighbor);
+                }
+            }
         }
-        else if ((east.x >= 0 && east.y >= 0) && (!(Objects.requireNonNull(MapUtils.getMapTileByCoordinatesAsPoint(east)).getInventory().isEmpty())))
-        {
-            getAction = new GetAction(east);
-        }
-        else if ((south.x >= 0 && south.y >= 0) && (!(Objects.requireNonNull(MapUtils.getMapTileByCoordinatesAsPoint(south)).getInventory().isEmpty())))
-        {
-            getAction = new GetAction(south);
-        }
-        else if ((west.x >= 0 && west.y >= 0) && (!(Objects.requireNonNull(MapUtils.getMapTileByCoordinatesAsPoint(west)).getInventory().isEmpty())))
-        {
-            getAction = new GetAction(west);
-        }
-        return getAction;
+        return null;
     }
 
     /**
@@ -915,19 +916,10 @@ public abstract class AbstractEntity implements LifeForm, Serializable
         }
 
         this.mapPosition = position;
-        if (BackendUIStateManager.isUIActive())
-        {
-            Objects.requireNonNull(MapUtils.getMapTileByCoordinatesAsPoint(position)).setBlocked(true);
-        }
     }
 
     public void setMapPosition(int x, int y)
     {
-        Point pos = new Point(x, y);
-        this.mapPosition = pos;
-        if (BackendUIStateManager.isUIActive())
-        {
-            Objects.requireNonNull(MapUtils.getMapTileByCoordinatesAsPoint(pos)).setBlocked(true);
-        }
+        setMapPosition(new Point(x, y));
     }
 }

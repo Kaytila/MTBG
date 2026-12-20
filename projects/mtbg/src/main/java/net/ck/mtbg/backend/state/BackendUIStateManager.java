@@ -1,107 +1,39 @@
 package net.ck.mtbg.backend.state;
 
-import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.ui.state.UIState;
-
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
+import net.ck.mtbg.ui.state.UIStateMachine;
 
 /**
- * Backend UI State Manager
- * Manages whether UI is open/active from backend perspective
- * This is used to decouple backend logic (animations, events) from UIStateMachine
- * allowing the backend to run without UI and be testable independently
+ * Compatibility facade for state owned by UIStateMachine.
  */
-@Log4j2
-public class BackendUIStateManager
+public final class BackendUIStateManager
 {
-    /**
-     * Is the UI currently open/active?
-     * This is a backend counterpart to UIStateMachine.isUiOpen()
-     * but without the actual UI dependency
-     */
-    private static final AtomicBoolean uiActive = new AtomicBoolean(false);
-    private static final AtomicReference<GameMode> gameMode = new AtomicReference<>(GameMode.UI_PAUSED);
-
-    /**
-     * Check if UI is active/open from backend perspective
-     */
-    public static boolean isUIActive()
+    private BackendUIStateManager()
     {
-        return uiActive.get();
     }
 
-    /**
-     * Set UI active state from backend perspective
-     */
-    public static void setUIActive(boolean active)
+    public static boolean isUIActive()
     {
-        uiActive.set(active);
+        return UIStateMachine.isUiActive();
     }
 
     public static GameMode getGameMode()
     {
-        return gameMode.get();
+        return UIStateMachine.getGameMode();
     }
 
     public static void setGameMode(GameMode mode)
     {
-        if (mode != null)
-        {
-            gameMode.set(mode);
-        }
+        UIStateMachine.setGameMode(mode);
     }
 
     public static boolean isIdleTimerAllowed()
     {
-        return gameMode.get() == GameMode.GAMEPLAY;
+        return UIStateMachine.isIdleTimerAllowed();
     }
 
-    public static void applyUiState(UIState uiState)
+    public static void applyUiState(UIState state)
     {
-        if (uiState == null)
-        {
-            return;
-        }
-
-        switch (uiState)
-        {
-            case OPENED:
-            case ACTIVATED:
-            case DEICONIFIED:
-                setGameMode(GameMode.GAMEPLAY);
-                break;
-            case OVERLAY:
-                setGameMode(GameMode.OVERLAY);
-                break;
-            case CUTSCENE:
-                setGameMode(GameMode.CUTSCENE);
-                break;
-            case DEACTIVATED:
-            case ICONIFIED:
-                setGameMode(GameMode.UI_PAUSED);
-                break;
-            case TITLE:
-            case CHARACTEREDITOR:
-            case CREDITS:
-            case OPTIONS:
-                setGameMode(GameMode.TITLE);
-                break;
-            case CLOSED:
-                setGameMode(GameMode.CLOSED);
-                break;
-            default:
-                break;
-        }
-    }
-
-    /**
-     * Initialize backend UI state (usually called when UI is created)
-     */
-    public static void initialize()
-    {
-        uiActive.set(false);
-        gameMode.set(GameMode.UI_PAUSED);
+        UIStateMachine.setUiState(state);
     }
 }
-

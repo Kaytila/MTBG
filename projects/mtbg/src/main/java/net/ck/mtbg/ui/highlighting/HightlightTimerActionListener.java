@@ -5,7 +5,6 @@ import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.backend.applications.Game;
 import net.ck.mtbg.backend.configuration.GameConfiguration;
-import net.ck.mtbg.ui.state.UIState;
 import net.ck.mtbg.ui.state.UIStateMachine;
 import net.ck.mtbg.util.communication.graphics.HighlightEvent;
 import net.ck.mtbg.util.ui.WindowBuilder;
@@ -35,7 +34,7 @@ public class HightlightTimerActionListener implements ActionListener
     @Override
     public void actionPerformed(ActionEvent e)
     {
-        if ((UIStateMachine.getUiState().equals(UIState.OPENED)) || (UIStateMachine.getUiState().equals(UIState.ACTIVATED)))
+        if (UIStateMachine.isUiActive())
         {
             if (GameConfiguration.debugTimers == true)
             {

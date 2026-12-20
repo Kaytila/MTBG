@@ -18,6 +18,6 @@ public class EditMapButtonActionListener implements ActionListener
     public void actionPerformed(ActionEvent e)
     {
         logger.info("open map edit dialog");
-        DialogFactory.createDialog(MapEditorController.getCurrent().getMapEditorFrame(), "Edit Map", false, null, null, null);
+        DialogFactory.createDialog(MapEditorController.getCurrent().getMapEditorFrame(), "Edit Map", true, null, null, null);
     }
 }

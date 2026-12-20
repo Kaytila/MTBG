@@ -13,6 +13,7 @@ import net.ck.mtbg.map.MapTile;
 import net.ck.mtbg.map.TileTypes;
 import net.ck.mtbg.run.RunGame;
 import net.ck.mtbg.ui.highlighting.HighlightTimer;
+import net.ck.mtbg.util.communication.keyboard.framework.KeyboardActionType;
 import net.ck.mtbg.util.communication.keyboard.gameactions.*;
 import org.junit.jupiter.api.*;
 
@@ -20,12 +21,12 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 @Log4j2
 public class GameTest
 {
+    private TestGameFixture fixture;
 
     @BeforeAll
     public static void setUpBeforeClass()
@@ -35,7 +36,6 @@ public class GameTest
         RunGame.startGame(false);
         initializeTestTimers();
 
-        Game.getCurrent().getCurrentMap().getLifeForms().clear();
         logger.info("GameTest: setupBeforeClass end");
     }
 
@@ -87,24 +87,13 @@ public class GameTest
     public void setUp()
     {
         initializeTestTimers();
+        fixture = new TestGameFixture(10, 10);
     }
 
     @AfterEach
     public void tearDown()
     {
-        logger.debug("clean up lifeforms");
-        for (var row : Game.getCurrent().getCurrentMap().mapTiles)
-        {
-            for (var tile : row)
-            {
-                if (tile.getLifeForm() != null)
-                {
-                    tile.setLifeForm(null);
-                    tile.setBlocked(false);
-                }
-            }
-        }
-        Game.getCurrent().getCurrentMap().getLifeForms().clear();
+        fixture.close();
     }
 
     @Test
@@ -117,11 +106,61 @@ public class GameTest
         action.setHaveNPCAction(true);
         playerAction.setHaveNPCAction(true);
 
+        int initialTurn = Game.getCurrent().getTurnNumber();
+        fixture.map().setMinutesPerTurn(1);
         for (int i = 0; i < 10; i++)
         {
             Game.getCurrent().advanceTurn(playerAction);
         }
+        assertEquals(initialTurn + 10, Game.getCurrent().getTurnNumber());
+        assertEquals(initialTurn + 10, Game.getCurrent().getCurrentTurn().getTurnNumber());
+        assertEquals(10, Game.getCurrent().getGameTime().getCurrentMinute());
         logger.info("testMainLoopTenTimes end");
+    }
+
+    @Test
+    public void wanderAroundReversesAtEveryBoundaryAndStaysInside()
+    {
+        NPC npc = new NPC(123, new Point(5, 5));
+        try
+        {
+            KeyboardActionType[] boundaryActions = {KeyboardActionType.SOUTH, KeyboardActionType.WEST,
+                    KeyboardActionType.NORTH, KeyboardActionType.EAST};
+            KeyboardActionType[] interiorActions = {KeyboardActionType.NORTH, KeyboardActionType.EAST,
+                    KeyboardActionType.SOUTH, KeyboardActionType.WEST};
+            for (int i = 0; i < interiorActions.length; i++)
+            {
+                npc.setMapPosition(new Point(5, 5));
+                assertEquals(interiorActions[i], AIBehaviour.wanderAround(npc, i).getType());
+            }
+            int[][] cases = {{0, 5, 3, 5, 4}, {1, 7, 5, 6, 5},
+                    {2, 5, 7, 5, 6}, {3, 3, 5, 4, 5}};
+            for (int[] test : cases)
+            {
+                npc.setMapPosition(new Point(test[1], test[2]));
+                var action = AIBehaviour.wanderAround(npc, test[0]);
+                assertNotNull(action);
+                assertEquals(boundaryActions[test[0]], action.getType());
+                fixture.map().mapTiles[test[1]][test[2]].setLifeForm(npc);
+                fixture.map().mapTiles[test[1]][test[2]].setBlocked(true);
+                npc.doAction(action);
+                assertEquals(new Point(test[3], test[4]), npc.getMapPosition());
+                fixture.map().mapTiles[test[3]][test[4]].setLifeForm(null);
+            }
+            npc.setMapPosition(new Point(5, 5));
+            fixture.map().mapTiles[5][5].setLifeForm(npc);
+            fixture.map().mapTiles[5][5].setBlocked(true);
+            for (int i = 0; i < 200; i++)
+            {
+                npc.doAction(AIBehaviour.wanderAround(npc, -1));
+                assertTrue(Math.abs(npc.getMapPosition().x - 5) <= 2);
+                assertTrue(Math.abs(npc.getMapPosition().y - 5) <= 2);
+            }
+        }
+        finally
+        {
+            org.greenrobot.eventbus.EventBus.getDefault().unregister(npc);
+        }
     }
 
     @Test
@@ -170,7 +209,7 @@ public class GameTest
             Game.getCurrent().setCurrentMap(testMap);
             Game.getCurrent().addPlayers(new Point(0, 0));
 
-            NPC n1 = new NPC();
+            NPC n1 = fixture.track(new NPC());
             n1.setId(99);
             n1.setType(NPCType.WARRIOR);
             Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
@@ -216,7 +255,7 @@ public class GameTest
             Game.getCurrent().setCurrentMap(testMap);
             Game.getCurrent().addPlayers(new Point(0, 0));
 
-            NPC n1 = new NPC();
+            NPC n1 = fixture.track(new NPC());
             n1.setId(90);
             n1.setType(NPCType.WARRIOR);
             Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
@@ -271,7 +310,7 @@ public class GameTest
             Game.getCurrent().setCurrentMap(testMap);
             Game.getCurrent().addPlayers(new Point(0, 0));
 
-            NPC n1 = new NPC();
+            NPC n1 = fixture.track(new NPC());
             n1.setId(90);
             n1.setType(NPCType.WARRIOR);
             Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
@@ -323,7 +362,7 @@ public class GameTest
             Game.getCurrent().setCurrentMap(testMap);
             Game.getCurrent().addPlayers(new Point(0, 0));
 
-            NPC n1 = new NPC();
+            NPC n1 = fixture.track(new NPC());
             n1.setId(90);
             n1.setType(NPCType.WARRIOR);
             Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
@@ -372,7 +411,7 @@ public class GameTest
             Game.getCurrent().setCurrentMap(testMap);
             Game.getCurrent().addPlayers(new Point(0, 0));
 
-            NPC n1 = new NPC();
+            NPC n1 = fixture.track(new NPC());
             n1.setId(98);
             n1.setType(NPCType.WARRIOR);
             Game.getCurrent().getCurrentMap().getLifeForms().add(n1);

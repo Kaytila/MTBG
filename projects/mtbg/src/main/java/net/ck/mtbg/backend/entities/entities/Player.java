@@ -273,9 +273,8 @@ public class Player extends AbstractEntity
                 if (mapName != null && targetCoordinates != null)
                 {
                     logger.info("loading new map");
-                    switchMap();
-                    success = true;
-                    action.setSuccess(true);
+                    success = switchMap();
+                    action.setSuccess(success);
                 }
                 else
                 {

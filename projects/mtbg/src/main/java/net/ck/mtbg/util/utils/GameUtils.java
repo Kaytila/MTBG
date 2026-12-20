@@ -611,7 +611,7 @@ public class GameUtils
         //for testing to workaround the errors during tile image pre-generation - simply build all tiles now.
         //TODO
         //MapUtils.calculateAllTileImages(Game.getCurrent().getCurrentMap(), WindowBuilder.getGridCanvas().getGraphics());
-        Game.getCurrent().getCurrentPlayer().setMapPosition(Game.getCurrent().getCurrentPlayer().getMapPosition());
+        MapUtils.getMapTileByCoordinatesAsPoint(Game.getCurrent().getCurrentPlayer().getMapPosition()).setBlocked(true);
         initializeRenderclock();
     }
 
@@ -676,5 +676,4 @@ public class GameUtils
     }
 
 }
-
 

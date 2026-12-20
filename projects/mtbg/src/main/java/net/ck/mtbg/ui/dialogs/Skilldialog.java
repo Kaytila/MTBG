@@ -4,10 +4,12 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.ui.components.game.SkillTree;
-import net.ck.mtbg.ui.listeners.game.*;
+import net.ck.mtbg.ui.listeners.game.SkillTreeExpansionListener;
+import net.ck.mtbg.ui.listeners.game.SkillTreeMouseListener;
+import net.ck.mtbg.ui.listeners.game.SkillTreeSelectionListener;
+import net.ck.mtbg.ui.listeners.game.SkillTreeWillExpandListener;
 import net.ck.mtbg.ui.models.game.SkillTreeDataModel;
 import net.ck.mtbg.ui.renderers.game.SkillTreeTreeItemRenderer;
-import net.ck.mtbg.util.communication.keyboard.framework.WindowClosingAction;
 import net.ck.mtbg.util.communication.keyboard.gameactions.AbstractKeyboardAction;
 
 import javax.swing.*;
@@ -26,25 +28,6 @@ public class Skilldialog extends AbstractDialog
     public Skilldialog(JFrame owner, String title, boolean modal, AbstractKeyboardAction action)
     {
         super(owner, title, modal);
-        setTitle(title);
-        this.setBounds(0, 0, 300, 300);
-        this.setLayout(new GridLayout(1, 0));
-        this.setLocationRelativeTo(owner);
-        this.setModal(modal);
-        final WindowClosingAction dispatchClosing = new WindowClosingAction(this);
-
-        root = this.getRootPane();
-        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(escapeStroke, dispatchWindowClosingActionMapKey);
-        root.getActionMap().put(dispatchWindowClosingActionMapKey, dispatchClosing);
-
-        final WindowClosingListener windowClosingListener = new WindowClosingListener();
-        this.addWindowListener(windowClosingListener);
-        JPanel panel = new JPanel();
-        panel.setBounds(0, 0, 300, 300);
-        panel.setLayout(null);
-        this.setContentPane(panel);
-        this.setUndecorated(true);
-
         final SkillTree skillTree = new SkillTree(owner, this, action);
         final SkillTreeDataModel skillTreeDataModel = new SkillTreeDataModel();
 
@@ -60,8 +43,7 @@ public class Skilldialog extends AbstractDialog
         skillTree.addTreeWillExpandListener(new SkillTreeWillExpandListener());
         skillTree.addMouseListener(new SkillTreeMouseListener());
         skillTree.setVisible(true);
-        panel.add(skillTree);
+        contentPanel.add(new JScrollPane(skillTree), BorderLayout.CENTER);
         addButtons();
-        this.setVisible(true);
     }
 }

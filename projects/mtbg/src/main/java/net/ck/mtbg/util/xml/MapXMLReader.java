@@ -156,6 +156,7 @@ public class MapXMLReader extends DefaultHandler
                 }
                 gameMap.getLifeForms().add(npc);
                 gameMap.mapTiles[npc.getMapPosition().x][npc.getMapPosition().y].setLifeForm(npc);
+                gameMap.mapTiles[npc.getMapPosition().x][npc.getMapPosition().y].setBlocked(true);
             }
 
         }

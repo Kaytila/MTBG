@@ -14,8 +14,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
- * so I guess we need to have a command queue for running more than one commands after the other,
- * currently we are single command, even with multi input
+ * A queue of actions to run one after another.
  */
 @Log4j2
 @Getter
@@ -84,24 +83,28 @@ public class CommandQueue implements Queue, Serializable
 
     public void addEntry(AbstractKeyboardAction action)
     {
-        getActionList().add(action);
+        add(action);
     }
 
-    public boolean add(AbstractKeyboardAction o)
+    public boolean add(AbstractKeyboardAction action)
     {
-        return getActionList().add(o);
+        return getActionList().add(Objects.requireNonNull(action, "action"));
     }
 
-
-    public boolean remove(AbstractKeyboardAction o)
+    public boolean remove(AbstractKeyboardAction action)
     {
-        return getActionList().remove(o);
+        return getActionList().remove(action);
     }
 
     @Override
     public boolean addAll(Collection c)
     {
-        return getActionList().addAll(c);
+        ArrayList<AbstractKeyboardAction> actions = new ArrayList<>();
+        for (Object action : c)
+        {
+            actions.add((AbstractKeyboardAction) Objects.requireNonNull(action, "action"));
+        }
+        return getActionList().addAll(actions);
     }
 
     @Override
@@ -153,21 +156,21 @@ public class CommandQueue implements Queue, Serializable
     }
 
     @Override
-    public boolean add(Object o)
+    public boolean add(Object action)
     {
-        return false;
+        return add((AbstractKeyboardAction) Objects.requireNonNull(action, "action"));
     }
 
     @Override
-    public boolean remove(Object o)
+    public boolean remove(Object action)
     {
-        return false;
+        return getActionList().remove(action);
     }
 
     @Override
-    public boolean offer(Object o)
+    public boolean offer(Object action)
     {
-        return false;
+        return add(action);
     }
 
     @Override

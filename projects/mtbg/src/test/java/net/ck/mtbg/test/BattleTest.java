@@ -1,131 +1,92 @@
 package net.ck.mtbg.test;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.backend.applications.Game;
+import net.ck.mtbg.backend.entities.attributes.AttributeTypes;
+import net.ck.mtbg.backend.entities.entities.LifeForm;
 import net.ck.mtbg.backend.entities.entities.NPC;
 import net.ck.mtbg.backend.entities.entities.NPCType;
 import net.ck.mtbg.backend.state.ItemManager;
+import net.ck.mtbg.items.Weapon;
+import net.ck.mtbg.items.WeaponTypes;
 import net.ck.mtbg.run.RunGame;
-import net.ck.mtbg.util.utils.MapUtils;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.awt.*;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@Log4j2
-@Getter
-@Setter
-public class BattleTest
+class BattleTest
 {
+    private TestGameFixture fixture;
 
     @BeforeAll
-    public static void setUpBeforeClass()
+    static void startGame()
     {
-        logger.info("GameTest: setupBeforeClass begin");
-        System.setProperty("mtbg.testMode", "true");
         RunGame.startGame(false);
-
-        Game.getCurrent().getCurrentMap().getLifeForms().clear();
-        logger.info("GameTest: setupBeforeClass end");
-    }
-
-    @AfterAll
-    public static void tearDownAfterClass()
-    {
-        logger.info("GameTest - shutting down everything hopefully");
-        Game.getCurrent().setRunning(false);
     }
 
     @BeforeEach
-    public void setUp()
+    void setUp()
     {
-        Game.getCurrent().addPlayers(null);
+        fixture = new TestGameFixture(8, 8);
     }
 
     @AfterEach
-    public void tearDown()
+    void tearDown()
     {
-        logger.debug("clean up lifeforms");
-        Game.getCurrent().getCurrentMap().getLifeForms().clear();
+        fixture.close();
     }
 
-
     @Test
-    public void testNPCMeleeAttackingPlayer()
+    void npcMeleeAttacksPlayer()
     {
-        NPC n1 = new NPC();
-        n1.setId(98);
-        n1.setType(NPCType.WARRIOR);
-        Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
-        n1.setMapPosition(new Point(3, 2));
-
-        int playerHealthBefore = Game.getCurrent().getCurrentPlayer().getHealth();
-        n1.attack(MapUtils.getMapTileByCoordinatesAsPoint(Game.getCurrent().getCurrentPlayer().getMapPosition()));
-        int playerHealthAfter = Game.getCurrent().getCurrentPlayer().getHealth();
-
-        assertTrue(playerHealthAfter <= playerHealthBefore,
-                "Spieler-Health darf nach NPC-Melee-Angriff nicht gestiegen sein");
+        assertAttack(false, WeaponTypes.MELEE);
     }
 
-
     @Test
-    public void testNPCRangeAttackingPlayer()
+    void npcRangedAttacksPlayer()
     {
-        NPC n1 = new NPC();
-        n1.setId(94);
-        n1.setType(NPCType.WARRIOR);
-        Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
-        n1.setMapPosition(new Point(4, 2));
-        n1.wieldWeapon(ItemManager.getWeaponList().get(3));
-
-        int playerHealthBefore = Game.getCurrent().getCurrentPlayer().getHealth();
-        n1.attack(MapUtils.getMapTileByCoordinatesAsPoint(Game.getCurrent().getCurrentPlayer().getMapPosition()));
-        int playerHealthAfter = Game.getCurrent().getCurrentPlayer().getHealth();
-
-        assertTrue(playerHealthAfter <= playerHealthBefore,
-                "Spieler-Health darf nach NPC-Fernkampf-Angriff nicht gestiegen sein");
+        assertAttack(false, WeaponTypes.RANGED);
     }
 
-
     @Test
-    public void testPlayerRangeAttackingNPC()
+    void playerMeleeAttacksNpc()
     {
-        NPC n1 = new NPC();
-        n1.setId(95);
-        n1.setType(NPCType.WARRIOR);
-        Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
-        n1.setMapPosition(new Point(4, 2));
-        Game.getCurrent().getCurrentMap().mapTiles[4][2].setLifeForm(n1);
-        n1.wieldWeapon(ItemManager.getWeaponList().get(3));
-
-        int npcHealthBefore = n1.getHealth();
-        Game.getCurrent().getCurrentPlayer().attack(MapUtils.getMapTileByCoordinatesAsPoint(n1.getMapPosition()));
-        int npcHealthAfter = n1.getHealth();
-
-        assertTrue(npcHealthAfter <= npcHealthBefore,
-                "NPC-Health darf nach Spieler-Fernkampf-Angriff nicht gestiegen sein");
+        assertAttack(true, WeaponTypes.MELEE);
     }
 
-
     @Test
-    public void testPlayerMeleeAttackingNPC()
+    void playerRangedAttacksNpc()
     {
-        NPC n1 = new NPC();
-        n1.setId(93);
-        n1.setType(NPCType.WARRIOR);
-        Game.getCurrent().getCurrentMap().getLifeForms().add(n1);
-        n1.setMapPosition(new Point(3, 2));
-        Game.getCurrent().getCurrentMap().mapTiles[3][2].setLifeForm(n1);
-        n1.wieldWeapon(ItemManager.getWeaponList().get(3));
+        assertAttack(true, WeaponTypes.RANGED);
+    }
 
-        int npcHealthBefore = n1.getHealth();
-        Game.getCurrent().getCurrentPlayer().attack(MapUtils.getMapTileByCoordinatesAsPoint(n1.getMapPosition()));
-        int npcHealthAfter = n1.getHealth();
+    private void assertAttack(boolean playerAttacks, WeaponTypes type)
+    {
+        NPC npc = new NPC();
+        npc.setType(NPCType.WARRIOR);
+        npc.setMapPosition(new Point(3, 2));
+        fixture.map().getLifeForms().add(npc);
+        fixture.map().mapTiles[3][2].setLifeForm(npc);
 
-        assertTrue(npcHealthAfter <= npcHealthBefore,
-                "NPC-Health darf nach Spieler-Melee-Angriff nicht gestiegen sein");
+        LifeForm player = Game.getCurrent().getCurrentPlayer();
+        LifeForm attacker = playerAttacks ? player : npc;
+        LifeForm defender = playerAttacks ? npc : player;
+        attacker.getAttributes().get(AttributeTypes.DEXTERITY).setValue(100);
+        defender.getAttributes().get(AttributeTypes.DEXTERITY).setValue(10);
+        Weapon weapon = ItemManager.getWeaponList().values().stream()
+                .filter(item -> item.getType() == type)
+                .findFirst().orElseThrow();
+        attacker.setWeapon(weapon);
+        assertEquals(type, attacker.getWeapon().getType());
+
+        int healthBefore = defender.getHealth();
+        var target = fixture.map().mapTiles[defender.getMapPosition().x][defender.getMapPosition().y];
+        assertTrue(attacker.attack(target));
+        assertEquals(healthBefore - 5, defender.getHealth());
     }
 }

@@ -5,17 +5,19 @@ import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.backend.applications.Game;
 import net.ck.mtbg.backend.entities.entities.LifeForm;
-import net.ck.mtbg.backend.state.BackendUIStateManager;
-import net.ck.mtbg.backend.state.GameMode;
 import net.ck.mtbg.map.Message;
 import net.ck.mtbg.ui.state.UIStateMachine;
+import net.ck.mtbg.util.communication.keyboard.framework.KeyboardActionType;
 import net.ck.mtbg.util.communication.keyboard.gameactions.AbstractKeyboardAction;
 
 import javax.swing.*;
+import java.lang.reflect.InvocationTargetException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 
 /**
- * Factory class to create dialogs - has the added logic that it checks whether there already is a dialog open or
- * whether selectTile is active
+ * Creates and shows dialogs on the Swing event dispatch thread. Modal calls return after closing.
+ * New dialogs are blocked during tile selection except for the inventory used to choose a drop item.
  */
 @Log4j2
 @Getter
@@ -24,6 +26,36 @@ public class DialogFactory
 {
     public static AbstractDialog createDialog(JFrame owner, String title, boolean modal, AbstractKeyboardAction action, Message message, LifeForm npc)
     {
+        if (!SwingUtilities.isEventDispatchThread())
+        {
+            FutureTask<AbstractDialog> task = new FutureTask<>(() -> createDialog(owner, title, modal, action, message, npc));
+            try
+            {
+                SwingUtilities.invokeAndWait(task);
+                return task.get();
+            }
+            catch (InterruptedException ex)
+            {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while opening dialog", ex);
+            }
+            catch (InvocationTargetException ex)
+            {
+                throw new IllegalStateException("Could not open dialog", ex.getCause());
+            }
+            catch (ExecutionException ex)
+            {
+                if (ex.getCause() instanceof RuntimeException runtime)
+                {
+                    throw runtime;
+                }
+                if (ex.getCause() instanceof Error error)
+                {
+                    throw error;
+                }
+                throw new IllegalStateException("Could not open dialog", ex.getCause());
+            }
+        }
         //redundant but just to be sure
         if (UIStateMachine.isDialogOpened() == true)
         {
@@ -31,14 +63,30 @@ public class DialogFactory
         }
 
         //redundant but just to be sure
-        if (UIStateMachine.isSelectTile() == true)
+        if (UIStateMachine.isSelectTile() && !("Inventory".equals(title)
+                && action != null && action.getType() == KeyboardActionType.DROP))
         {
             return null;
         }
 
 
         UIStateMachine.setDialogOpened(true);
-        BackendUIStateManager.setGameMode(GameMode.DIALOG);
+        try
+        {
+            AbstractDialog dialog = createDialogForTitle(owner, title, modal, action, message, npc);
+            UIStateMachine.setDialogOpened(false);
+            dialog.showDialog();
+            return dialog;
+        }
+        catch (RuntimeException | Error ex)
+        {
+            UIStateMachine.setDialogOpened(false);
+            throw ex;
+        }
+    }
+
+    private static AbstractDialog createDialogForTitle(JFrame owner, String title, boolean modal, AbstractKeyboardAction action, Message message, LifeForm npc)
+    {
         switch (title)
         {
             case "Z-Stats":
@@ -46,7 +94,6 @@ public class DialogFactory
                 //dialog.addButtons();
                 return new StatsDialog(owner, title, modal);
             }
-
             case "Inventory":
             {
                 //dialog.addButtons();
