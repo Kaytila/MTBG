@@ -10,6 +10,7 @@ import net.ck.mtbg.map.MapTile;
 import net.ck.mtbg.ui.controllers.GameController;
 import net.ck.mtbg.ui.dialogs.DialogFactory;
 import net.ck.mtbg.ui.state.UIStateMachine;
+import net.ck.mtbg.util.communication.keyboard.framework.KeyboardActionType;
 import net.ck.mtbg.util.communication.keyboard.gameactions.AbstractKeyboardAction;
 import net.ck.mtbg.util.utils.CursorUtils;
 import net.ck.mtbg.util.utils.MapUtils;
@@ -324,7 +325,14 @@ public class ControllerDelegator
     {
         if (UIStateMachine.isSelectTile() == true)
         {
-            logger.info("handleKeyBoardActionENTER - select tile is active, dont do anything");
+            if (isSelectingSpellTarget(gameController))
+            {
+                confirmSpellTarget(gameController);
+            }
+            else
+            {
+                logger.info("handleKeyBoardActionENTER - select tile is active, dont do anything");
+            }
         }
         else
         {
@@ -357,7 +365,15 @@ public class ControllerDelegator
     {
         if (UIStateMachine.isSelectTile() == true)
         {
-            logger.info("handleKeyBoardActionSPELLBOOK - select tile is active, dont do anything");
+            if (gameController.getCurrentAction() != null
+                    && gameController.getCurrentAction().getType() == KeyboardActionType.SPELLBOOK)
+            {
+                confirmSpellTarget(gameController);
+            }
+            else
+            {
+                logger.info("handleKeyBoardActionSPELLBOOK - select tile is active, dont do anything");
+            }
         }
         else
         {
@@ -389,7 +405,15 @@ public class ControllerDelegator
     {
         if (UIStateMachine.isSelectTile() == true)
         {
-            logger.info("handleKeyBoardActionCAST - select tile is active, dont do anything");
+            if (gameController.getCurrentAction() != null
+                    && gameController.getCurrentAction().getType() == KeyboardActionType.CAST)
+            {
+                confirmSpellTarget(gameController);
+            }
+            else
+            {
+                logger.info("handleKeyBoardActionCAST - select tile is active, dont do anything");
+            }
         }
         else
         {
@@ -412,6 +436,40 @@ public class ControllerDelegator
                 gameController.setCurrentAction(action);
             }
         }
+    }
+
+    public static boolean isSelectingSpellTarget(GameController gameController)
+    {
+        AbstractKeyboardAction current = gameController.getCurrentAction();
+        return UIStateMachine.isSelectTile() && current != null
+                && (current.getType() == KeyboardActionType.CAST || current.getType() == KeyboardActionType.SPELLBOOK);
+    }
+
+    private static void confirmSpellTarget(GameController gameController)
+    {
+        MapTile tile = UIStateMachine.getCurrentSelectedTile();
+        if (tile == null || tile.getMapPosition() == null
+                || MapUtils.getMapTileByCoordinatesAsPoint(tile.getMapPosition()) != tile || tile.isHidden())
+        {
+            logger.debug("Cannot cast on an invalid or hidden tile");
+            return;
+        }
+        if (gameController.getCurrentSpellInHand() == null)
+        {
+            logger.warn("Cannot cast without a selected spell");
+            return;
+        }
+        AbstractKeyboardAction current = gameController.getCurrentAction();
+        if (current.getType() == KeyboardActionType.CAST)
+        {
+            handleMouseReleasedActionCAST(gameController, tile);
+        }
+        else
+        {
+            handleMouseReleasedActionSPELLBOOK(gameController, tile);
+        }
+        TimerManager.getIdleTimer().stop();
+        gameController.runActions(current);
     }
 
 

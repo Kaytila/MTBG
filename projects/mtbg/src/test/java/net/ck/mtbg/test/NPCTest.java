@@ -32,10 +32,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class NPCTest
 {
+    private final List<NPC> createdNpcs = new ArrayList<>();
     private ArrayList<Map> originalMaps;
     private Map originalCurrentMap;
     private Point originalPlayerPosition;
-    private final List<NPC> createdNpcs = new ArrayList<>();
     private GameTime originalGameTime;
     private Player originalPlayer;
     private GameState originalGameState;

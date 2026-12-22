@@ -294,6 +294,12 @@ public class AIBehaviour
                     return;
                 }
             }
+            NPCAction doorAction = findDoorClosingAction(e);
+            if (doorAction != null)
+            {
+                e.doAction(doorAction);
+                return;
+            }
         }
         if (e.isHostile())
         {
@@ -432,6 +438,92 @@ public class AIBehaviour
         }
 
         return e.isStatic() ? new NPCAction(new SpaceAction()) : wanderAround(e, -1);
+    }
+
+    /**
+     * Finds an action to close a reachable open door within three tiles,
+     * using the same diagonal distance as adjacent interactions.
+     */
+    public static NPCAction findDoorClosingAction(LifeForm e)
+    {
+        Point start = e.getMapPosition();
+        DoorRoute best = null;
+        for (int dy = -3; dy <= 3; dy++)
+        {
+            for (int dx = -3; dx <= 3; dx++)
+            {
+                MapTile door = MapUtils.getMapTileByCoordinates(start.x + dx, start.y + dy);
+                if (door == null || door.getType() == null || !door.isOpen() || door.isBlocked() || door.getLifeForm() != null)
+                {
+                    continue;
+                }
+                Point target = new Point(start.x + dx, start.y + dy);
+                if (target.equals(start))
+                {
+                    continue;
+                }
+                if (MapUtils.isAdjacent(start, target))
+                {
+                    CloseDoorAction close = new CloseDoorAction();
+                    close.setGetWhere(target);
+                    return new NPCAction(close);
+                }
+                if (!e.isStatic())
+                {
+                    DoorRoute route = routeToDoor(start, target);
+                    if (route != null && (best == null || route.steps() < best.steps()))
+                    {
+                        best = route;
+                    }
+                }
+            }
+        }
+        return best == null ? null : best.action();
+    }
+
+    private static DoorRoute routeToDoor(Point start, Point target)
+    {
+        Queue<Point> queue = new ArrayDeque<>();
+        Map<Point, KeyboardActionType> firstSteps = new HashMap<>();
+        Map<Point, Integer> distances = new HashMap<>();
+        queue.add(new Point(start));
+        distances.put(new Point(start), 0);
+        int[][] offsets = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        KeyboardActionType[] directions = {
+                KeyboardActionType.NORTH, KeyboardActionType.EAST,
+                KeyboardActionType.SOUTH, KeyboardActionType.WEST
+        };
+        while (!queue.isEmpty())
+        {
+            Point position = queue.remove();
+            int distance = distances.get(position);
+            if (distance > 0 && MapUtils.isAdjacent(position, target))
+            {
+                return new DoorRoute(new NPCAction(ActionFactory.createAction(firstSteps.get(position))), distance);
+            }
+            for (int i = 0; i < offsets.length; i++)
+            {
+                Point next = new Point(position.x + offsets[i][0], position.y + offsets[i][1]);
+                if (Math.abs(next.x - target.x) > 3 || Math.abs(next.y - target.y) > 3
+                        || distances.containsKey(next))
+                {
+                    continue;
+                }
+                MapTile tile = MapUtils.getMapTileByCoordinates(next.x, next.y);
+                if (tile != null && !tile.isBlocked() && tile.getLifeForm() == null
+                        && (tile.getType() == null || !tile.isOpen()))
+                {
+                    distances.put(next, distance + 1);
+                    firstSteps.put(next, distance == 0 ? directions[i] : firstSteps.get(position));
+                    queue.add(next);
+                }
+            }
+        }
+        return null;
+    }
+
+    private record DoorRoute(NPCAction action, int steps)
+    {
     }
 
 

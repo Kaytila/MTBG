@@ -4,7 +4,8 @@ import net.ck.mtbg.ui.dialogs.EQDialog;
 
 import javax.swing.*;
 
-public class DialogTest {
+public class DialogTest
+{
 
 
     public static void main(String[] args)

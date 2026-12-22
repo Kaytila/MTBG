@@ -680,6 +680,20 @@ public class NPC extends AbstractEntity
                 success = this.moveTo(MapUtils.getMapTileByCoordinatesAsPoint(action.getEvent().getGetWhere()));
                 break;
 
+            case OPEN:
+                Point openingPosition = action.getEvent().getGetWhere();
+                MapTile opening = openingPosition == null ? null : MapUtils.getMapTileByCoordinatesAsPoint(openingPosition);
+                if (opening != null && !getMapPosition().equals(openingPosition)
+                        && MapUtils.isAdjacent(getMapPosition(), openingPosition)
+                        && opening.getType() != null && opening.isOpenable()
+                        && (!(action.getEvent() instanceof CloseDoorAction) || opening.isOpen())
+                        && (!opening.isOpen() || (!opening.isBlocked() && opening.getLifeForm() == null)))
+                {
+                    handleOpening(opening);
+                    success = true;
+                }
+                break;
+
             case SEARCH:
                 search();
                 break;

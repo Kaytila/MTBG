@@ -22,6 +22,8 @@ import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @Getter
 @Setter
@@ -174,6 +176,14 @@ public class CursorUtils
      */
     public static void moveCursorByOneTile(AbstractKeyboardAction action, boolean movementForSelectTile)
     {
+        Point mouse = CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation());
+        moveCursorByOneTile(action, mouse, () -> WindowBuilder.getGridCanvas().getLocationOnScreen(),
+                CursorUtils::moveMouse, CursorUtils::centerCursorOnPlayer);
+    }
+
+    static void moveCursorByOneTile(AbstractKeyboardAction action, Point mouse, Supplier<Point> canvasLocation,
+                                    Consumer<Point> move, Runnable centerOnPlayer)
+    {
         int addX = 0;
         int addY = 0;
         switch (action.getType())
@@ -195,23 +205,26 @@ public class CursorUtils
                 break;
         }
 
-        Point p = CursorUtils.calculateRelativeMousePosition(MouseInfo.getPointerInfo().getLocation());
-        MapTile tile = MapUtils.calculateMapTileUnderCursor(p);
+        MapTile tile = MapUtils.calculateMapTileUnderCursor(mouse);
         if (tile != null)
         {
             Point screenPosition = MapUtils.calculateUIPositionFromMapOffset(tile.getMapPosition());
 
             int Px = (screenPosition.x * GameConfiguration.tileSize) + (GameConfiguration.tileSize / 2);
             int Py = (screenPosition.y * GameConfiguration.tileSize) + (GameConfiguration.tileSize / 2);
-            Point relativePoint = WindowBuilder.getGridCanvas().getLocationOnScreen();
+            Point relativePoint = canvasLocation.get();
             if (MapUtils.lookAheadForTile(tile.getMapPosition(), action.getType()))
             {
-                CursorUtils.moveMouse(new Point(Px + relativePoint.x + addX, Py + relativePoint.y + addY));
+                move.accept(new Point(Px + relativePoint.x + addX, Py + relativePoint.y + addY));
             }
             else
             {
                 logger.debug("no tile {}, of {}", action.getType(), tile);
             }
+        }
+        else
+        {
+            centerOnPlayer.run();
         }
     }
 

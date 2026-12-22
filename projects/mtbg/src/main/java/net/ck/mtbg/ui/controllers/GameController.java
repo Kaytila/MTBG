@@ -818,7 +818,12 @@ public class GameController implements WindowListener, ActionListener, MouseList
 
             case ENTER:
             {
+                boolean confirmingSpell = ControllerDelegator.isSelectingSpellTarget(this);
                 ControllerDelegator.handleKeyBoardActionENTER(this, action);
+                if (confirmingSpell)
+                {
+                    return;
+                }
                 break;
             }
 
