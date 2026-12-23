@@ -16,12 +16,15 @@ open module net.ck.mtbg
     requires org.apache.tika.core;
     requires com.opencsv;
     requires com.fasterxml.jackson.core;
+    requires com.fasterxml.jackson.databind;
+    requires com.fasterxml.jackson.datatype.jsr310;
 
     requires eventbus.java;
     requires imgscalr.lib;
     //requires org.openimaj;
 
     exports net.ck.mtbg.backend.game;
+    exports net.ck.mtbg.backend.save;
     exports net.ck.mtbg.backend.state;
     exports net.ck.mtbg.backend.configuration;
     exports net.ck.mtbg.backend.queuing;

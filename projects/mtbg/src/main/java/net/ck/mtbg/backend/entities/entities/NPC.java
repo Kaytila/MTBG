@@ -41,6 +41,17 @@ import java.util.List;
 @ToString
 public class NPC extends AbstractEntity
 {
+    private NPC(boolean restoration)
+    {
+        mobasks = new Hashtable<>();
+        setQueuedActions(new CommandQueue());
+    }
+
+    public static NPC forRestoration()
+    {
+        return new NPC(true);
+    }
+
     private Hashtable<String, String> mobasks;
 
     private boolean hostile;

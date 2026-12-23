@@ -577,6 +577,11 @@ public class GameUtils
      */
     public static synchronized void initializeRest()
     {
+        initializeRest(true);
+    }
+
+    public static synchronized void initializeRest(boolean initializeNewGameState)
+    {
         TimerManager.getHighlightTimer().start();
         if (GameConfiguration.debugEvents == true)
         {
@@ -588,7 +593,10 @@ public class GameUtils
         {
             logger.debug("fire new game state change event");
         }
-        EventBus.getDefault().post(new GameStateChanged(Game.getCurrent().getCurrentMap().getGameState()));
+        if (initializeNewGameState)
+        {
+            EventBus.getDefault().post(new GameStateChanged(Game.getCurrent().getCurrentMap().getGameState()));
+        }
         //let us see whether this works:
 
         for (LifeForm e : Game.getCurrent().getCurrentMap().getLifeForms())
@@ -596,7 +604,7 @@ public class GameUtils
             logger.debug("lifeform {} setting UI position: {}", e.getId(), e.getMapPosition());
             e.setUIPosition(MapUtils.calculateUIPositionFromMapOffset(e.getMapPosition()));
             //enable current schedules
-            if (e.getSchedule() != null)
+            if (initializeNewGameState && e.getSchedule() != null)
             {
                 e.getSchedule().setActive(true);
             }
@@ -659,7 +667,10 @@ public class GameUtils
                 logger.info("map: {}", map);
                 map.initialize();
                 map.setMinutesPerTurn(10);
+                GameState initialState = Objects.requireNonNull(map.getGameState(), "Starting map game state");
                 Game.getCurrent().setCurrentMap(map);
+                GameStateMachine.getCurrent().setCurrentState(initialState);
+                Game.getCurrent().getCurrentTurn().setGameState(initialState);
                 Game.getCurrent().addItemsToFloor();
                 //Game.getCurrent().addManyNPCs(map);
                 return;
@@ -676,4 +687,3 @@ public class GameUtils
     }
 
 }
-

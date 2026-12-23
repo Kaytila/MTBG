@@ -71,7 +71,19 @@ public class Player extends AbstractEntity
      */
     public Player(int number)
     {
+        this(number, true);
+    }
+
+    private Player(int number, boolean starterEquipment)
+    {
         super();
+        if (!starterEquipment)
+        {
+            setId(number);
+            setType(NPCType.PLAYER);
+            setQueuedActions(new CommandQueue());
+            return;
+        }
         setLightSource(true);
         setLightRange(4);
         setId(number);
@@ -150,6 +162,11 @@ public class Player extends AbstractEntity
         getSkills().add(skill1);
         getSkills().add(skill2);
         getSkills().add(skill3);
+    }
+
+    public static Player forRestoration(int id)
+    {
+        return new Player(id, false);
     }
 
 

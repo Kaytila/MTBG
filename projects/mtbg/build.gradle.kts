@@ -61,6 +61,8 @@ dependencies {
     implementation(libs.picoli)
     implementation(libs.tika)
     implementation(libs.jackson)
+    implementation(libs.jackson.databind)
+    implementation(libs.jackson.jsr310)
     //implementation(libs.bundles.openimaj)
 
     compileOnly(libs.lombok)

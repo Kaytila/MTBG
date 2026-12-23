@@ -8,11 +8,14 @@ import net.ck.mtbg.backend.actions.PlayerAction;
 import net.ck.mtbg.backend.applications.Game;
 import net.ck.mtbg.backend.configuration.GameConfiguration;
 import net.ck.mtbg.backend.entities.skills.AbstractSpell;
+import net.ck.mtbg.backend.save.SaveGameService;
+import net.ck.mtbg.backend.state.GameStateMachine;
 import net.ck.mtbg.backend.state.NoiseManager;
 import net.ck.mtbg.backend.state.TimerManager;
 import net.ck.mtbg.items.AbstractItem;
 import net.ck.mtbg.map.MapTile;
 import net.ck.mtbg.map.Message;
+import net.ck.mtbg.run.RunGame;
 import net.ck.mtbg.ui.components.game.MapCanvas;
 import net.ck.mtbg.ui.dialogs.DialogFactory;
 import net.ck.mtbg.ui.state.UIState;
@@ -22,6 +25,7 @@ import net.ck.mtbg.util.communication.graphics.StoryMessageRequestedEvent;
 import net.ck.mtbg.util.communication.keyboard.framework.ActionFactory;
 import net.ck.mtbg.util.communication.keyboard.framework.KeyboardActionType;
 import net.ck.mtbg.util.communication.keyboard.gameactions.AbstractKeyboardAction;
+import net.ck.mtbg.util.communication.sound.GameStateChanged;
 import net.ck.mtbg.util.ui.ControllerDelegator;
 import net.ck.mtbg.util.ui.WindowBuilder;
 import net.ck.mtbg.util.utils.CursorUtils;
@@ -33,6 +37,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.dnd.DnDConstants;
 import java.awt.event.*;
+import java.io.IOException;
+import java.nio.file.Path;
 
 
 /**
@@ -131,6 +137,16 @@ public class GameController implements WindowListener, ActionListener, MouseList
     @Override
     public void actionPerformed(ActionEvent e)
     {
+        if (e.getActionCommand().equalsIgnoreCase("Save"))
+        {
+            saveGame(SaveGameService.DEFAULT_PATH);
+            return;
+        }
+        if (e.getActionCommand().equalsIgnoreCase("Load"))
+        {
+            loadGame(SaveGameService.DEFAULT_PATH);
+            return;
+        }
         if (isPlayerInputLocked())
         {
             return;
@@ -188,17 +204,136 @@ public class GameController implements WindowListener, ActionListener, MouseList
                 NoiseManager.getMusicSystemNoThread().decreaseVolume();
             }
         }
+    }
 
-        if (e.getActionCommand().equalsIgnoreCase("Save"))
+    public boolean saveGame(Path path)
+    {
+        return saveOrLoadGame(path, false);
+    }
+
+    public boolean loadGame(Path path)
+    {
+        return saveOrLoadGame(path, true);
+    }
+
+    public void loadGameFromTitle(Path path)
+    {
+        if (loadGame(path))
         {
-            logger.info("save");
-            Game.getCurrent().saveGame();
+            openLoadedGame();
         }
+    }
 
-        if (e.getActionCommand().equalsIgnoreCase("Load"))
+    protected void openLoadedGame()
+    {
+        WindowBuilder.getTitleFrame().dispose();
+        RunGame.openGameUI(true);
+    }
+
+    private boolean saveOrLoadGame(Path path, boolean load)
+    {
+        String operation = load ? "load" : "save";
+        if (UIStateMachine.isDialogOpened())
         {
-            logger.info("load");
-            Game.getCurrent().loadGame();
+            showSaveLoadMessage("Close the open dialog before trying to " + operation + " the game.", true);
+            return false;
+        }
+        Timer idleTimer = TimerManager.getIdleTimer();
+        boolean restartIdle = idleTimer != null && idleTimer.isRunning();
+        if (idleTimer != null)
+        {
+            idleTimer.stop();
+        }
+        Object pause = new Object();
+        UIStateMachine.registerDialog(pause);
+        try
+        {
+            if (load)
+            {
+                Game.getCurrent().loadGame(path);
+                resetUIAfterLoading();
+            }
+            else
+            {
+                Game.getCurrent().saveGame(path);
+            }
+            showSaveLoadMessage("Game " + (load ? "loaded from " : "saved to ") + path.toAbsolutePath(), false);
+            return true;
+        }
+        catch (IOException | IllegalStateException ex)
+        {
+            logger.error("Could not {} game at {}", operation, path, ex);
+            showSaveLoadMessage("Could not " + operation + " game: " + ex.getMessage(), true);
+            return false;
+        }
+        finally
+        {
+            UIStateMachine.unregisterDialog(pause);
+            if (restartIdle && UIStateMachine.isIdleTimerAllowed())
+            {
+                idleTimer.start();
+            }
+            if (WindowBuilder.getGridCanvas() != null)
+            {
+                WindowBuilder.getGridCanvas().requestFocusInWindow();
+            }
+        }
+    }
+
+    private void resetUIAfterLoading()
+    {
+        setCurrentAction(null);
+        setCurrentItemInHand(null);
+        setCurrentSpellInHand(null);
+        setMousePressed(false);
+        setMovementForSelectTile(false);
+        setDragEnabled(false);
+        if (pressedTimer != null)
+        {
+            pressedTimer.stop();
+        }
+        UIStateMachine.setSelectTile(false);
+        UIStateMachine.setCurrentSelectedTile(null);
+        UIStateMachine.setCurrentMousePosition(null);
+        UIStateMachine.setLastMousePosition(null);
+        UIStateMachine.setMouseOnEmptyGridField(false);
+        CursorUtils.setCursor(Cursor.getDefaultCursor());
+        MapUtils.setVisibility(MapUtils.calculateDayOrNight());
+        for (var entity : Game.getCurrent().getCurrentMap().getLifeForms())
+        {
+            entity.setUIPosition(MapUtils.calculateUIPositionFromMapOffset(entity.getMapPosition()));
+        }
+        if (WindowBuilder.getFrame() != null)
+        {
+            for (Window window : WindowBuilder.getFrame().getOwnedWindows())
+            {
+                window.dispose();
+            }
+            WindowBuilder.getFrame().repaint();
+        }
+        WindowBuilder.setInventoryDialog(null);
+        WindowBuilder.setStatsDialog(null);
+        if (WindowBuilder.getWeatherCanvas() != null)
+        {
+            WindowBuilder.getWeatherCanvas().repaint();
+        }
+        if (WindowBuilder.getTextField() != null)
+        {
+            WindowBuilder.getTextField().setText("");
+        }
+        EventBus.getDefault().post(new GameStateChanged(GameStateMachine.getCurrent().getCurrentState()));
+    }
+
+    protected void showSaveLoadMessage(String message, boolean error)
+    {
+        if (WindowBuilder.getTextArea() != null)
+        {
+            WindowBuilder.getTextArea().append(message + System.lineSeparator());
+        }
+        if (error && !GraphicsEnvironment.isHeadless())
+        {
+            JOptionPane.showMessageDialog(UIStateMachine.isUiOpen() ? WindowBuilder.getFrame()
+                    : WindowBuilder.getTitleFrame(), message, "Save / Load Game", JOptionPane.ERROR_MESSAGE);
         }
     }
 

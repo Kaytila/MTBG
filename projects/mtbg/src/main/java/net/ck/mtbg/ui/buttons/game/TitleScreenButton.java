@@ -4,7 +4,9 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.backend.configuration.GameConfiguration;
+import net.ck.mtbg.backend.save.SaveGameService;
 import net.ck.mtbg.run.RunGame;
+import net.ck.mtbg.ui.controllers.GameController;
 import net.ck.mtbg.util.ui.WindowBuilder;
 
 import java.awt.event.ActionEvent;
@@ -37,6 +39,11 @@ public class TitleScreenButton extends AbstractFancyButton
                     logger.info("start game");
                     WindowBuilder.getTitleFrame().dispose();
                     RunGame.openGameUI();
+                }
+
+                if (e.getActionCommand().equalsIgnoreCase("Load Game"))
+                {
+                    GameController.getCurrent().loadGameFromTitle(SaveGameService.DEFAULT_PATH);
                 }
 
                 if (e.getActionCommand().equalsIgnoreCase("Character Editor"))

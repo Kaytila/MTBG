@@ -349,6 +349,69 @@ hints at: virtue, quests, dialogue, travel, dungeons, magic, combat, and economy
 
 ## Notes
 
+### Save-state model
+
+`net.ck.mtbg.backend.save.SaveGame` defines an immutable, versioned snapshot with nested records
+for characters, item instances, map changes, schedules, and progression. Collections are defensively
+copied. Item definition IDs identify catalog entries; instance IDs identify individual owned objects.
+Equipment references point to inventory instances rather than duplicating them.
+
+Map tile changes contain complete mutable tile state: a null lock means unlocked, a null furniture
+reference means absent, and an empty inventory means no ground items. Entity occupancy and current
+visibility are rebuilt rather than saved. Map IDs and definition IDs map to compatible loaded
+content during capture/loading.
+
+Experience, mana, skill ranks, training, quests, and world-script fields reserve space for planned
+features; they do not implement those features. `SaveGameJsonIO` provides JSON string, caller-owned
+reader/writer, and UTF-8 file APIs for these snapshots. It preserves null references, enum names,
+integer precision, and ISO-8601 timestamps. It rejects unsupported schema versions, missing fields,
+duplicate/unknown fields, invalid scalar types, and trailing JSON. Nullable fields must be present
+explicitly as null. The codec writes files directly; use `SaveGameService` for atomic replacement.
+
+`SaveGameCapture.capture(game, contentVersion, description)` captures loaded maps (including children),
+characters, equipment references, nested utility inventories, NPC schedules/queued action intent,
+time, turn state, discovered tiles, doors/locks, furniture light state, and weather type. Existing
+map names identify maps and typed catalog IDs identify definitions. All non-null tiles are emitted
+as complete tile entries because no immutable base-map snapshot is currently available.
+
+Capture synchronizes on the game turn lock and rejects active movement, animation, missiles,
+container cycles, duplicate map names, and out-of-world victims. Callers must pause independent world
+simulation before capture. Player queued actions are rejected because the current schema only
+represents NPC queues. Item identity is preserved, including existing aliases across inventories;
+ownership normalization/validation remains a loader/service responsibility. Unimplemented progression,
+mana, training, and status-effect collections are empty/zero; learned skills use rank one.
+Weather currently has no wind or duration state. This is a snapshot API, not a complete restoration
+contract: arbitrary weapon/armor-definition edits and map configuration are supplied by compatible
+loaded content. NPC conversation text, explicit armor class, and inline exit messages are now captured.
+Item names, images, values, weights, effects, utility capacities, and furniture light state are restored.
+
+`SaveGameService.save/load` provides the backend, and `Game.saveGame()/loadGame()` now uses
+`savegame.json` instead of the old Java-serialization stub. Path overloads are available for callers.
+Saving validates restorability, flushes a temporary UTF-8 JSON file, and atomically replaces the target;
+filesystems without atomic-move support report failure rather than risking the previous save.
+Loading requires the matching content version and already loaded base maps. It reconstructs detached
+maps/items/characters, validates references, complete tile coverage, equipment slots, container cycles,
+time, schedules, and placement, then replaces live state and NPC subscriptions. Restoration constructors
+do not grant starter equipment or reset saved NPC state. Repeated loads remove old NPC subscriptions.
+The Game wrapper clears targeting and requests a map refresh after loading.
+Startup registers the game-state machine before initialization events and initializes both its
+state and the initial turn from the starting map, so saving before the first turn is supported.
+NPC movement intents, queues, and schedules restore `MOVE` and the other NPC-executable action
+types through the action factory, preserving target coordinates and schedule activation.
+
+The in-game Save and Load buttons use the single `savegame.json` slot. Success is reported in
+the game text area; IO/validation/busy-state failures show an error dialog without replacing live state.
+The title-screen Load Game button loads against the bootstrapped content and opens the game only
+after success, preserving saved schedule activation and game state. UI loading clears held items/spells,
+targeting, mouse-repeat state, and cached inventory/stats dialogs. The idle timer pauses during the
+operation and asynchronous weather updates share the capture/restoration lock.
+
+Save/load requires a completed turn with no pending movement/animation. Callers must pause independent
+world simulation. Unimplemented progression, mana, skill ranks above one, status effects, authored
+message IDs, and unsupported item/action types are rejected rather than dropped. Existing shared item
+aliases are retained for compatibility with the current engine; strict single-owner normalization and
+schema migrations remain future work. Runtime actions, UI objects, images, timers, and animations are excluded.
+
 - The current engine already has useful scaffolding for map loading, NPC schedules, combat actions, spells, dialogs, and
   inventory.
 - The biggest implementation risk is contract drift: new systems should avoid depending on stubbed `LifeForm` methods.

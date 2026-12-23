@@ -522,11 +522,6 @@ public class AIBehaviour
         return null;
     }
 
-    private record DoorRoute(NPCAction action, int steps)
-    {
-    }
-
-
     private static NPCAction findLightAction(LifeForm e, boolean desiredBurning)
     {
         Point start = new Point(e.getMapPosition());
@@ -610,7 +605,6 @@ public class AIBehaviour
 
         return null;
     }
-
 
     /**
      * @param e AbstractEntity - the npc
@@ -738,6 +732,10 @@ public class AIBehaviour
             Game.getCurrent().stopGame();
         }
         return null;
+    }
+
+    private record DoorRoute(NPCAction action, int steps)
+    {
     }
 
 }

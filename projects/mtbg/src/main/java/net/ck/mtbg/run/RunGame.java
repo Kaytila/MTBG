@@ -5,6 +5,7 @@ import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.ck.mtbg.backend.applications.Game;
 import net.ck.mtbg.backend.configuration.GameConfiguration;
+import net.ck.mtbg.backend.state.GameStateMachine;
 import net.ck.mtbg.backend.state.TimerManager;
 import net.ck.mtbg.backend.time.IdleTimer;
 import net.ck.mtbg.ui.highlighting.HighlightTimer;
@@ -72,6 +73,7 @@ public class RunGame
     public static void startGame(boolean startTitle)
     {
         game = Game.getCurrent();
+        GameStateMachine.getCurrent();
         game.setRunning(true);
 
         if (isTestRun(startTitle))
@@ -257,6 +259,11 @@ public class RunGame
 
     public static void openGameUI()
     {
+        openGameUI(false);
+    }
+
+    public static void openGameUI(boolean restoredGame)
+    {
         if (SwingUtilities.isEventDispatchThread() == false)
         {
             try
@@ -281,7 +288,7 @@ public class RunGame
         //make this synchronous to make sure the UI is finished.
         //initialize remaining stuff _after_ UI is definitely open
 
-        GameUtils.initializeRest();
+        GameUtils.initializeRest(!restoredGame);
         GameUtils.initializeMusicSystemNoThread();
         GameUtils.initializeSoundSystemNoThread();
         if (GameConfiguration.debugEvents == true)
@@ -290,7 +297,9 @@ public class RunGame
         }
 
         SwingUtilities.invokeLater(() ->
-                EventBus.getDefault().post(new GameStateChanged(Game.getCurrent().getCurrentMap().getGameState()))
+                EventBus.getDefault().post(new GameStateChanged(restoredGame
+                        ? net.ck.mtbg.backend.state.GameStateMachine.getCurrent().getCurrentState()
+                        : Game.getCurrent().getCurrentMap().getGameState()))
         );
 
     }

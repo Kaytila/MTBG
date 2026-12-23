@@ -27,7 +27,10 @@ public class AsyncWeatherSystem extends AbstractWeatherSystem implements Runnabl
     {
         while (Game.getCurrent().isRunning() == true)
         {
-            switchWeather();
+            synchronized (Game.getCurrent())
+            {
+                switchWeather();
+            }
             // Non-blocking sleep instead of ThreadController.sleep()
             LockSupport.parkNanos(GameConfiguration.weatherWait * 1_000_000L);
 

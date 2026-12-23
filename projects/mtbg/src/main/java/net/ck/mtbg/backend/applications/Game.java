@@ -38,7 +38,9 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
 import java.awt.*;
-import java.io.*;
+import java.io.IOException;
+import java.io.Serializable;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -696,68 +698,54 @@ public class Game implements Runnable, Serializable
 
     public void saveGame()
     {
-        FileOutputStream fileOutputStream = null;
-        ObjectOutputStream objectOutputStream;
         try
         {
-            fileOutputStream = new FileOutputStream("test.txt");
+            saveGame(net.ck.mtbg.backend.save.SaveGameService.DEFAULT_PATH);
         }
-        catch (FileNotFoundException ex)
+        catch (IOException ex)
         {
-            throw new RuntimeException(ex);
+            logger.error("Could not save game", ex);
+            throw new UncheckedIOException("Could not save game", ex);
         }
+        catch (IllegalStateException ex)
+        {
+            logger.error("Could not save game: {}", ex.getMessage());
+            throw ex;
+        }
+    }
 
-        try
-        {
-            objectOutputStream = new ObjectOutputStream(fileOutputStream);
-        }
-        catch (IOException ex)
-        {
-            throw new RuntimeException(ex);
-        }
-        try
-        {
-            objectOutputStream.writeObject(this);
-        }
-        catch (IOException ex)
-        {
-            throw new RuntimeException(ex);
-        }
-        try
-        {
-            objectOutputStream.close();
-        }
-        catch (IOException ex)
-        {
-            throw new RuntimeException(ex);
-        }
+    public void saveGame(java.nio.file.Path path) throws IOException
+    {
+        net.ck.mtbg.backend.save.SaveGameService.save(this, path,
+                net.ck.mtbg.backend.save.SaveGameService.CONTENT_VERSION, "Turn " + getTurnNumber());
     }
 
     public void loadGame()
     {
-        FileInputStream fileInputStream;
-        ObjectInputStream objectInputStream;
-
         try
         {
-            fileInputStream = new FileInputStream("test.txt");
-        }
-        catch (FileNotFoundException ex)
-        {
-            throw new RuntimeException(ex);
-        }
-
-        try
-        {
-            objectInputStream = new ObjectInputStream(fileInputStream);
+            loadGame(net.ck.mtbg.backend.save.SaveGameService.DEFAULT_PATH);
         }
         catch (IOException ex)
         {
-            throw new RuntimeException(ex);
+            logger.error("Could not load game", ex);
+            throw new UncheckedIOException("Could not load game", ex);
         }
-        //TODO what to do here?
+        catch (IllegalStateException ex)
+        {
+            logger.error("Could not load game: {}", ex.getMessage());
+            throw ex;
+        }
+    }
 
-
+    public void loadGame(java.nio.file.Path path) throws IOException
+    {
+        net.ck.mtbg.backend.save.SaveGameService.load(this, path,
+                net.ck.mtbg.backend.save.SaveGameService.CONTENT_VERSION);
+        UIStateMachine.setSelectTile(false);
+        UIStateMachine.setCurrentSelectedTile(null);
+        net.ck.mtbg.ui.controllers.GameController.getCurrent().setCurrentAction(null);
+        EventBus.getDefault().post(new PlayerPositionChanged(getCurrentPlayer()));
+        EventBus.getDefault().post(new MapRenderRequestedEvent(true, "loadGame"));
     }
 }
-

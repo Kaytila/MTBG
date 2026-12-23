@@ -41,6 +41,8 @@ junit-suite-api = { module = "org.junit.platform:junit-platform-suite-api", vers
 junit-suite-engine = { module = "org.junit.platform:junit-platform-suite-engine", version.ref = "junit-sub" }
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
 jackson = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "jackson" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+jackson-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson" }
 
 #openimaj-core = { module = "org.openimaj:core", version.ref = "core" }
 #openimaj-core-image = { module = "org.openimaj:core-image", version.ref = "core-image" }

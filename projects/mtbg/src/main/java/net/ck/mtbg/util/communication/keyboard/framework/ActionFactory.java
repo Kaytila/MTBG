@@ -36,6 +36,22 @@ public class ActionFactory
                 return new InventoryAction();
             case ZSTATS:
                 return new ZStatsAction();
+            case MOVE:
+                return new MoveAction();
+            case GET:
+                return new GetAction();
+            case DROP:
+                return new DropAction();
+            case TALK:
+                return new TalkAction();
+            case OPEN:
+                return new OpenAction();
+            case SEARCH:
+                return new SearchAction();
+            case LOOK:
+                return new LookAction();
+            case ATTACK:
+                return new AttackAction();
             default:
                 logger.error("how did we end up here ?????");
                 return new AbstractKeyboardAction();

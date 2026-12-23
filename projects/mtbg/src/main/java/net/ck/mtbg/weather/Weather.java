@@ -44,6 +44,11 @@ public class Weather implements Serializable
         super();
     }
 
+    public Weather(WeatherTypes type)
+    {
+        this.type = type;
+    }
+
     public BufferedImage getWeatherImage()
     {
         return WeatherUtils.getWeatherImage(type);
