@@ -69,17 +69,17 @@ class SaveGameJsonIOTest
     void rejectsUnsupportedOrInvalidSchemaVersions() throws IOException
     {
         String json = SaveGameJsonIO.toJson(snapshot());
-        for (String version : List.of("0", "2", "-1", "\"1\"", "1.0", "null", "2147483648"))
+        for (String version : List.of("0", "1", "-1", "\"2\"", "2.0", "null", "2147483648"))
         {
             IOException error = assertThrows(IOException.class,
-                    () -> SaveGameJsonIO.fromJson(json.replace("\"schemaVersion\" : 1",
+                    () -> SaveGameJsonIO.fromJson(json.replace("\"schemaVersion\" : 2",
                             "\"schemaVersion\" : " + version)));
             assertTrue(error.getMessage().contains("schema"));
         }
         assertThrows(IOException.class,
-                () -> SaveGameJsonIO.fromJson(json.replace("\"schemaVersion\" : 1,", "")));
+                () -> SaveGameJsonIO.fromJson(json.replace("\"schemaVersion\" : 2,", "")));
         SaveGame save = snapshot();
-        SaveGame future = new SaveGame(2, save.contentVersion(), save.savedAt(), save.description(),
+        SaveGame future = new SaveGame(3, save.contentVersion(), save.savedAt(), save.description(),
                 save.turn(), save.time(), save.currentMapId(), save.playerEntityId(),
                 save.characters(), save.items(), save.maps(), save.progression());
         Path file = directory.resolve("existing.json");
@@ -95,8 +95,8 @@ class SaveGameJsonIOTest
         for (String invalid : List.of(
                 "", "null", "[]", "{",
                 json + "{}",
-                json.replace("\"schemaVersion\" : 1", "\"schemaVersion\" : 1, \"schemaVersion\" : 1"),
-                json.replace("\"schemaVersion\" : 1", "\"schemaVersion\" : 1, \"unknown\" : true"),
+                json.replace("\"schemaVersion\" : 2", "\"schemaVersion\" : 2, \"schemaVersion\" : 2"),
+                json.replace("\"schemaVersion\" : 2", "\"schemaVersion\" : 2, \"unknown\" : true"),
                 json.replace("\"health\" : 100", "\"health\" : null"),
                 json.replace("\"health\" : 100", "\"health\" : \"100\""),
                 json.replace("\"health\" : 100", "\"health\" : 100.5"),
@@ -127,12 +127,12 @@ class SaveGameJsonIOTest
         SaveGame.CharacterSaveData npc = new SaveGame.CharacterSaveData(
                 "npc-1", "npc:1", NPCType.values()[0], "Guard", "town", position,
                 Map.of(AttributeTypes.STRENGTH, 10), 2, 9007199254740993L, 3,
-                100, 5, LifeFormState.ALIVE, List.of(new SaveGame.SkillProgressData(1, 2)),
+                100, 120, 5, LifeFormState.ALIVE, List.of(new SaveGame.SkillProgressData(1, 2)),
                 List.of(1, 2), List.of("sword-1", "armor-1"), equipment,
                 List.of(new SaveGame.StatusEffectData("poison", null, 3, 1)), false, 0, behaviour, 2, Map.of("name", "Guard"));
         SaveGame.CharacterSaveData player = new SaveGame.CharacterSaveData(
                 "player", "player-default", NPCType.PLAYER, "Avatar \u00e4", "town", position,
-                Map.of(), 1, 0, 0, 100, 0, LifeFormState.ALIVE, List.of(), List.of(),
+                Map.of(), 1, 0, 0, 100, 100, 0, LifeFormState.ALIVE, List.of(), List.of(),
                 List.of("bag-1"), new SaveGame.EquipmentData(null, null, Map.of()),
                 List.of(), true, 4, null, 0, Map.of());
         SaveGame.ItemStateData state = new SaveGame.ItemStateData(
@@ -154,7 +154,7 @@ class SaveGameJsonIOTest
                 Map.of("met-guard", true), Map.of("honesty", 10), Map.of("town", -1),
                 Map.of("script-1", new SaveGame.ScriptStateData(true, 12L, Map.of("counter", 1L))),
                 List.of("reward-1"), List.of("training-1"));
-        return new SaveGame(1, "content-1", Instant.parse("2026-12-22T21:19:54.123456789Z"),
+        return new SaveGame(SaveGame.CURRENT_SCHEMA_VERSION, "content-1", Instant.parse("2026-12-22T21:19:54.123456789Z"),
                 "Town \"visit\"\nDay 1", new SaveGame.TurnStateData(3, GameState.COMBAT, true),
                 time, "town", "player", List.of(npc, player), items, List.of(map), progression);
     }

@@ -167,6 +167,7 @@ class SaveGameServiceTest
             message.setMessageType(net.ck.mtbg.map.MessageTypes.values()[0]);
             fixture.map().mapTiles[4][4].setMessage(message);
             game.getCurrentPlayer().setHealth(85);
+            game.getCurrentPlayer().setMaxHealth(140);
             game.getGameTime().setCurrentHour(13);
             Utility bag = ItemFactory.createUtility(1);
             bag.setInventory(new net.ck.mtbg.backend.entities.Inventory());
@@ -186,6 +187,7 @@ class SaveGameServiceTest
             SaveGameService.load(game, file, "test");
             assertNotSame(fixture.map(), game.getCurrentMap());
             assertEquals(85, game.getCurrentPlayer().getHealth());
+            assertEquals(140, game.getCurrentPlayer().getMaxHealth());
             assertEquals(13, game.getGameTime().getCurrentHour());
             Utility restoredBag = (Utility) game.getCurrentPlayer().getInventory().getInventory().stream()
                     .filter(item -> item instanceof Utility && ((Utility) item).getCapacity() == 123.5)

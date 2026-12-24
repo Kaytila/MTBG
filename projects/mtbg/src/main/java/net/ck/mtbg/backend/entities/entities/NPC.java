@@ -17,7 +17,10 @@ import net.ck.mtbg.backend.queuing.ScheduleActivity;
 import net.ck.mtbg.backend.state.CommandSuccessMachine;
 import net.ck.mtbg.backend.state.ItemManager;
 import net.ck.mtbg.backend.time.GameTime;
-import net.ck.mtbg.items.*;
+import net.ck.mtbg.items.AbstractItem;
+import net.ck.mtbg.items.FurnitureItem;
+import net.ck.mtbg.items.Weapon;
+import net.ck.mtbg.items.WeaponTypes;
 import net.ck.mtbg.map.Map;
 import net.ck.mtbg.map.MapTile;
 import net.ck.mtbg.map.TileTypes;
@@ -169,6 +172,7 @@ public class NPC extends AbstractEntity
                 that.getState(),
                 that.getType()
         );
+        setMaxHealth(that.getMaxHealth());
     }
 
     private void equipDefaultWeapon()
@@ -208,14 +212,13 @@ public class NPC extends AbstractEntity
         this.setQueuedActions(queuedActions);
         this.setArmorClass(armorClass);
         this.setCurrImage(currImage);
+        this.setMaxHealth(GameConfiguration.baseHealth + Math.max(1, level) * 10);
         this.setHealth(health);
         this.setHoldEquipment(holdEquipment);
         this.setInventory(inventory);
         this.setLightRange(lightrange);
         this.setState(state);
         this.setType(type);
-        setStatic(false);
-        setQueuedActions(new CommandQueue());
         registerForEventsIfNeeded();
 
         if (getAttributes().get(AttributeTypes.STRENGTH).getValue() == 0)
@@ -235,11 +238,6 @@ public class NPC extends AbstractEntity
             getAttributes().get(AttributeTypes.INTELLIGENCE).setValue(10);
         }
 
-        setHealth(GameConfiguration.baseHealth + (getLevel() * 10));
-        setState(LifeFormState.ALIVE);
-        setArmorClass(0);
-        getInventory().add(ItemFactory.createWeapon(ItemManager.getWeaponList().get(3).getId()));
-        wieldWeapon(ItemFactory.createWeapon(ItemManager.getWeaponList().get(1).getId()));
         setDefaultImage(ImageUtils.loadImage("lifeforms" + File.separator + this.getType(), "image0"));
     }
 

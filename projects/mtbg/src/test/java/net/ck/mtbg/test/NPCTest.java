@@ -847,6 +847,21 @@ public class NPCTest
     }
 
     @Test
+    void maximumHealthIsCopiedAndHealingCannotExceedIt()
+    {
+        NPC npc = track(new NPC());
+        npc.setMaxHealth(40);
+        npc.setHealth(30);
+        npc.increaseHealth(20);
+        assertEquals(40, npc.getHealth());
+        assertEquals(40, npc.getMaxHealth());
+
+        NPC copy = track(new NPC(npc));
+        assertEquals(40, copy.getMaxHealth());
+        assertEquals(40, copy.getHealth());
+    }
+
+    @Test
     void switchWeaponToUnavailableTypeKeepsWeaponNull()
     {
         NPC npc = track(new NPC());

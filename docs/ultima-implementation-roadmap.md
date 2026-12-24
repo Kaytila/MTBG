@@ -355,6 +355,8 @@ hints at: virtue, quests, dialogue, travel, dungeons, magic, combat, and economy
 for characters, item instances, map changes, schedules, and progression. Collections are defensively
 copied. Item definition IDs identify catalog entries; instance IDs identify individual owned objects.
 Equipment references point to inventory instances rather than duplicating them.
+Character snapshots persist maximum health; schema version 2 uses it for state restoration and
+NPC low-health combat decisions, while healing is capped at that value.
 
 Map tile changes contain complete mutable tile state: a null lock means unlocked, a null furniture
 reference means absent, and an empty inventory means no ground items. Entity occupancy and current

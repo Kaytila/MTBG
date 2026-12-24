@@ -25,7 +25,7 @@ class SaveGameTest
         attributes.put(AttributeTypes.STRENGTH, 10);
         SaveGame.CharacterSaveData player = new SaveGame.CharacterSaveData(
                 "player", "player-default", NPCType.PLAYER, "Avatar", "town",
-                new SaveGame.PositionData(2, 3), attributes, 1, 0, 0, 100, 0,
+                new SaveGame.PositionData(2, 3), attributes, 1, 0, 0, 100, 100, 0,
                 LifeFormState.ALIVE, List.of(new SaveGame.SkillProgressData(1, 1)),
                 List.of(1), inventory, new SaveGame.EquipmentData("sword-1", null, Map.of()),
                 List.of(), true, 4, null, 0, Map.of());

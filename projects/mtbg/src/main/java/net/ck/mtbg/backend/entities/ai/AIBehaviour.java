@@ -224,8 +224,7 @@ public class AIBehaviour
         {
             return false;
         }
-        int maximumHealth = GameConfiguration.baseHealth + npc.getLevel() * 10;
-        return npc.getHealth() * 2 <= maximumHealth;
+        return (long) npc.getHealth() * 2 <= npc.getMaxHealth();
     }
 
     public static void determineRandom(LifeForm e)

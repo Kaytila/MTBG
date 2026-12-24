@@ -155,7 +155,8 @@ class AIBehaviourTest
     {
         setVictimPosition(7, 3);
         npc.setLevel(1);
-        npc.setHealth(10);
+        npc.setMaxHealth(40);
+        npc.setHealth(20);
         npc.setWeapon(weapon(WeaponTypes.RANGED, 5));
         Weapon melee = weapon(WeaponTypes.MELEE, 1);
         npc.getInventory().add(melee);
@@ -171,7 +172,8 @@ class AIBehaviourTest
     {
         setVictimPosition(7, 3);
         npc.setLevel(1);
-        npc.setHealth(9);
+        npc.setMaxHealth(40);
+        npc.setHealth(19);
         npc.setWeapon(weapon(WeaponTypes.MELEE, 1));
         npc.getInventory().add(weapon(WeaponTypes.RANGED, 5));
 
@@ -186,7 +188,8 @@ class AIBehaviourTest
     {
         setVictimPosition(7, 3);
         npc.setLevel(1);
-        npc.setHealth(11);
+        npc.setMaxHealth(40);
+        npc.setHealth(21);
         Weapon ranged = weapon(WeaponTypes.RANGED, 5);
         npc.setWeapon(ranged);
         npc.getInventory().add(weapon(WeaponTypes.MELEE, 1));
@@ -195,6 +198,26 @@ class AIBehaviourTest
 
         assertSame(ranged, npc.getWeapon());
         assertAction(KeyboardActionType.ATTACK);
+    }
+
+    @Test
+    void authoredMaximumHealthControlsMeleeThreshold()
+    {
+        setVictimPosition(7, 3);
+        npc.setLevel(10);
+        npc.setMaxHealth(200);
+        npc.setHealth(101);
+        npc.setWeapon(weapon(WeaponTypes.RANGED, 5));
+        npc.getInventory().add(weapon(WeaponTypes.MELEE, 1));
+
+        AIBehaviour.determineCombat(npc);
+
+        assertAction(KeyboardActionType.ATTACK);
+        npc.actions.clear();
+        npc.setHealth(100);
+        AIBehaviour.determineCombat(npc);
+        assertEquals(WeaponTypes.MELEE, npc.getWeapon().getType());
+        assertTrue(npc.actions.isEmpty());
     }
 
     @Test

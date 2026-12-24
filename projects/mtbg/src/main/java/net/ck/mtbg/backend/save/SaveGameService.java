@@ -281,6 +281,8 @@ public final class SaveGameService
             entity.setMapPosition(point(Objects.requireNonNull(data.position())));
             require(data.level() > 0 && data.state() != null, "Invalid character level/state");
             entity.setLevel(data.level());
+            require(data.maxHealth() > 0 && data.health() <= data.maxHealth(), "Invalid character health limits");
+            entity.setMaxHealth(data.maxHealth());
             entity.setHealth(data.health());
             entity.setState(data.state());
             entity.setArmorClass(data.armorClass());

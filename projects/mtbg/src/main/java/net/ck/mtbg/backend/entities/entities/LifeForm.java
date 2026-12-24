@@ -24,6 +24,10 @@ public interface LifeForm
 
     int getHealth();
 
+    int getMaxHealth();
+
+    void setMaxHealth(int health);
+
     void setHealth(int i);
 
     void increaseHealth(int i);

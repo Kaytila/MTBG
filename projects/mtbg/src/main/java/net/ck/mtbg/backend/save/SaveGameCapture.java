@@ -182,7 +182,7 @@ public final class SaveGameCapture
         return new CharacterSaveData(entityIds.get(entity),
                 (entity.isPlayer() ? "player:" : "npc:") + entity.getId(), entity.getType(), "",
                 entityMaps.get(entity), position(Objects.requireNonNull(entity.getMapPosition(), "entity position")),
-                attributes, entity.getLevel(), 0, 0, entity.getHealth(), 0, entity.getState(),
+                attributes, entity.getLevel(), 0, 0, entity.getHealth(), entity.getMaxHealth(), 0, entity.getState(),
                 entity.getSkills().stream().map(skill -> new SkillProgressData(skill.getId(), 1)).toList(),
                 entity.getSpells().stream().map(spell -> spell.getId()).toList(), inventory,
                 new EquipmentData(weapon, shield, worn), List.of(), entity.isLightSource(),

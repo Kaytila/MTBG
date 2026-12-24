@@ -31,7 +31,7 @@ public record SaveGame(
         List<MapSaveData> maps,
         ProgressionSaveData progression)
 {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
 
     public SaveGame
     {
@@ -90,6 +90,7 @@ public record SaveGame(
             long experience,
             int trainingPoints,
             int health,
+            int maxHealth,
             int mana,
             LifeFormState state,
             List<SkillProgressData> skills,

@@ -65,6 +65,7 @@ public abstract class AbstractEntity implements LifeForm, Serializable
      * how much health does the entity have?
      */
     protected int health;
+    protected int maxHealth;
     /**
      * armor class - we just add ac on top of each other, no body parts and so on
      */
@@ -180,6 +181,39 @@ public abstract class AbstractEntity implements LifeForm, Serializable
         setLevel(1);
         setCurrImage(0);
         setState(LifeFormState.ALIVE);
+    }
+
+    public int getMaxHealth()
+    {
+        if (maxHealth <= 0)
+        {
+            maxHealth = GameConfiguration.baseHealth + getLevel() * 10;
+        }
+        return maxHealth;
+    }
+
+    public void setMaxHealth(int maxHealth)
+    {
+        this.maxHealth = Math.max(Math.max(1, maxHealth), health);
+    }
+
+    public void setHealth(int health)
+    {
+        this.health = health;
+        if (health > maxHealth)
+        {
+            maxHealth = health;
+        }
+    }
+
+    public void setLevel(int level)
+    {
+        int previousDerivedMaximum = GameConfiguration.baseHealth + this.level * 10;
+        this.level = Math.max(1, level);
+        if (maxHealth == 0 || maxHealth == previousDerivedMaximum)
+        {
+            maxHealth = GameConfiguration.baseHealth + this.level * 10;
+        }
     }
 
     public void setVictim(LifeForm victim)
@@ -689,7 +723,7 @@ public abstract class AbstractEntity implements LifeForm, Serializable
 
         if (getHealth() >= 0)
         {
-            setHealth(getHealth() + i);
+            setHealth(Math.min(getMaxHealth(), getHealth() + i));
             setState(LifeFormState.ALIVE);
         }
         else
