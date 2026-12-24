@@ -1,5 +1,6 @@
 package net.ck.mtbg.backend.entities.ai;
 
+
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
@@ -101,14 +102,15 @@ public class AIBehaviour
                     {
                         if (e.getWeapon().getType().equals(WeaponTypes.RANGED))
                         {
-                            if (e.getWeapon().getRange() < MapUtils.calculateMaxDistance(e.getMapPosition(), e.getVictim().getMapPosition()))
+                            int distance = MapUtils.calculateMaxDistance(e.getMapPosition(), e.getVictim().getMapPosition());
+                            boolean clearShot = MapUtils.hasLineOfSight(e.getMapPosition(), e.getVictim().getMapPosition());
+                            if (e.getWeapon().getRange() < distance || !clearShot)
                             {
                                 if (GameConfiguration.debugNPC == true)
                                 {
-                                    logger.debug("npc {} is out of range move towards victim", e.getId());
+                                    logger.debug("npc {} needs a firing position", e.getId());
                                 }
-                                //logger.info("what do do: {}", (NPCUtils.calculateVictimDirectionAStar(e)));
-                                e.doAction((NPCUtils.calculateVictimDirection(e)));
+                                e.doAction(findFiringPositionAction(e, e.getWeapon().getRange()));
                             }
                             else
                             {
@@ -167,6 +169,53 @@ public class AIBehaviour
     private static boolean isEquippedWith(LifeForm lifeForm, WeaponTypes type)
     {
         return lifeForm.getWeapon() != null && lifeForm.getWeapon().getType() == type;
+    }
+
+    private static NPCAction findFiringPositionAction(LifeForm e, int weaponRange)
+    {
+        if (e.isStatic())
+        {
+            return new NPCAction(new SpaceAction());
+        }
+        Point start = e.getMapPosition();
+        Point target = e.getVictim().getMapPosition();
+        Queue<Point> queue = new ArrayDeque<>();
+        Map<Point, KeyboardActionType> firstSteps = new HashMap<>();
+        Set<Point> visited = new HashSet<>();
+        queue.add(start);
+        visited.add(start);
+        int[][] offsets = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        KeyboardActionType[] directions = {
+                KeyboardActionType.NORTH, KeyboardActionType.EAST,
+                KeyboardActionType.SOUTH, KeyboardActionType.WEST
+        };
+        while (!queue.isEmpty())
+        {
+            Point position = queue.remove();
+            if (!position.equals(start)
+                    && MapUtils.calculateMaxDistance(position, target) <= weaponRange
+                    && MapUtils.hasLineOfSight(position, target))
+            {
+                return new NPCAction(ActionFactory.createAction(firstSteps.get(position)));
+            }
+            for (int i = 0; i < offsets.length; i++)
+            {
+                Point next = new Point(position.x + offsets[i][0], position.y + offsets[i][1]);
+                if (visited.contains(next))
+                {
+                    continue;
+                }
+                MapTile tile = MapUtils.getMapTileByCoordinates(next);
+                if (tile == null || (tile.isBlocked() && !tile.isOpenable()) || tile.getLifeForm() != null)
+                {
+                    continue;
+                }
+                visited.add(next);
+                firstSteps.put(next, position.equals(start) ? directions[i] : firstSteps.get(position));
+                queue.add(next);
+            }
+        }
+        return new NPCAction(new SpaceAction());
     }
 
     private static boolean isAtOrBelowHalfHealth(LifeForm lifeForm)

@@ -213,6 +213,46 @@ class AIBehaviourTest
     }
 
     @Test
+    void rangedAttackRequiresClearLineOfSight()
+    {
+        setVictimPosition(7, 3);
+        npc.setWeapon(weapon(WeaponTypes.RANGED, 5));
+        fixture.map().mapTiles[5][3].setType(TileTypes.STONEWALL);
+        fixture.map().mapTiles[5][3].setBlocked(true);
+        fixture.map().mapTiles[5][4].setType(TileTypes.STONEWALL);
+        fixture.map().mapTiles[5][4].setBlocked(true);
+
+        AIBehaviour.determineCombat(npc);
+
+        assertAction(KeyboardActionType.NORTH);
+    }
+
+    @Test
+    void rangedAttackUsesClearShot()
+    {
+        setVictimPosition(7, 3);
+        npc.setWeapon(weapon(WeaponTypes.RANGED, 5));
+
+        AIBehaviour.determineCombat(npc);
+
+        assertAction(KeyboardActionType.ATTACK);
+    }
+
+    @Test
+    void staticRangedNpcWaitsWhenNoLineOfSightExists()
+    {
+        setVictimPosition(7, 3);
+        npc.setWeapon(weapon(WeaponTypes.RANGED, 5));
+        npc.setStatic(true);
+        fixture.map().mapTiles[5][3].setType(TileTypes.STONEWALL);
+        fixture.map().mapTiles[5][3].setBlocked(true);
+
+        AIBehaviour.determineCombat(npc);
+
+        assertAction(KeyboardActionType.SPACE);
+    }
+
+    @Test
     void distantNpcEquipsRangedWeaponFromInventory()
     {
         npc.setWeapon(weapon(WeaponTypes.MELEE, 1));

@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Log4j2
 @Getter
@@ -314,6 +315,23 @@ public class MapUtils
             } /* e_xy+e_y < 0 */
         }
         return ret;
+    }
+
+    public static boolean hasLineOfSight(Point start, Point target)
+    {
+        Objects.requireNonNull(start, "start");
+        Objects.requireNonNull(target, "target");
+        ArrayList<Point> line = getLine(start, target);
+        for (int i = 1; i < line.size() - 1; i++)
+        {
+            MapTile tile = getMapTileByCoordinates(line.get(i));
+            if (tile == null || tile.isBlocksLOS())
+            {
+                return false;
+            }
+        }
+        return !line.isEmpty() && getMapTileByCoordinates(start) != null
+                && getMapTileByCoordinates(target) != null;
     }
 
     public static Map importUltima4MapFromCSV()

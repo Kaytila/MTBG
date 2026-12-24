@@ -1347,3 +1347,15 @@ Schritt 4: Idle-Timer an Game-Mode statt UI-State koppeln
 2026-12-23: added save/load.
 2026-12-24: fixed some AI behariour.
 2026-12-24: Fix non-movement schedule completion and null victim handling.
+2026-12-24: Fixed #2:
+            •
+            Ranged attacks now require clear line of sight.
+            •
+            Blocking walls/closed doors prevent shots.
+            •
+            Mobile NPCs use breadth-first routing to find a valid firing position.
+            •
+            Static NPCs wait when obstructed.
+            •
+            Added clear-shot, obstruction, and static-NPC tests.
+            AI and map utility tests pass.
