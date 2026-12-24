@@ -7,6 +7,7 @@ import net.ck.mtbg.backend.actions.NPCAction;
 import net.ck.mtbg.backend.applications.Game;
 import net.ck.mtbg.backend.configuration.GameConfiguration;
 import net.ck.mtbg.backend.entities.entities.LifeForm;
+import net.ck.mtbg.backend.entities.entities.NPC;
 import net.ck.mtbg.backend.queuing.Schedule;
 import net.ck.mtbg.backend.queuing.ScheduleActivity;
 import net.ck.mtbg.backend.time.GameTime;
@@ -47,14 +48,19 @@ public class AIBehaviour
             {
                 logger.debug("npc {} trying to attack", e.getId());
             }
-            //attack with melee
-            if (MapUtils.isAdjacent(e.getMapPosition(), e.getVictim().getMapPosition()))
+            boolean adjacent = MapUtils.isAdjacent(e.getMapPosition(), e.getVictim().getMapPosition());
+            boolean preferMelee = adjacent || isAtOrBelowHalfHealth(e);
+            if (preferMelee && !isEquippedWith(e, WeaponTypes.MELEE))
             {
-                if (e.isRanged())
+                e.switchWeapon(WeaponTypes.MELEE);
+                if (isEquippedWith(e, WeaponTypes.MELEE))
                 {
-                    e.switchWeapon(WeaponTypes.MELEE);
+                    return;
                 }
-                else
+            }
+            if (preferMelee && isEquippedWith(e, WeaponTypes.MELEE))
+            {
+                if (adjacent)
                 {
                     if (GameConfiguration.debugNPC == true)
                     {
@@ -64,9 +70,12 @@ public class AIBehaviour
                     action.setGetWhere(e.getVictim().getMapPosition());
                     e.doAction(new NPCAction(action));
                 }
+                else
+                {
+                    e.doAction(NPCUtils.calculateVictimDirection(e));
+                }
             }
-            //victim is not adjacent
-            else
+            else if (!adjacent)
             {
                 if (GameConfiguration.debugNPC == true)
                 {
@@ -140,7 +149,28 @@ public class AIBehaviour
                     e.doAction((NPCUtils.calculateVictimDirection(e)));
                 }
             }
+            else
+            {
+                AttackAction action = new AttackAction();
+                action.setGetWhere(e.getVictim().getMapPosition());
+                e.doAction(new NPCAction(action));
+            }
         }
+    }
+
+    private static boolean isEquippedWith(LifeForm lifeForm, WeaponTypes type)
+    {
+        return lifeForm.getWeapon() != null && lifeForm.getWeapon().getType() == type;
+    }
+
+    private static boolean isAtOrBelowHalfHealth(LifeForm lifeForm)
+    {
+        if (!(lifeForm instanceof NPC npc))
+        {
+            return false;
+        }
+        int maximumHealth = GameConfiguration.baseHealth + npc.getLevel() * 10;
+        return npc.getHealth() * 2 <= maximumHealth;
     }
 
     public static void determineRandom(LifeForm e)

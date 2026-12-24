@@ -770,11 +770,11 @@ public class NPC extends AbstractEntity
         {
             logger.debug("NPC {} switching weapon", this.getId());
         }
-        if (getWeapon() != null)
+        if (getWeapon() != null && getWeapon().getType() == ranged)
         {
-            getInventory().add(getWeapon());
+            return;
         }
-        this.setWeapon(null);
+        Weapon replacement = null;
         for (int i = 0; i < getInventory().getSize(); i++)
         {
             if (getInventory().getElementAt(i) instanceof Weapon inventoryWeapon)
@@ -786,10 +786,22 @@ public class NPC extends AbstractEntity
                 }
                 if (inventoryWeapon.getType().equals(ranged))
                 {
-                    this.wieldWeapon(inventoryWeapon);
+                    replacement = inventoryWeapon;
+                    break;
                 }
             }
         }
+        if (replacement == null)
+        {
+            return;
+        }
+        Weapon previous = getWeapon();
+        setWeapon(null);
+        if (previous != null)
+        {
+            getInventory().add(previous);
+        }
+        wieldWeapon(replacement);
     }
 
     public boolean moveTo(MapTile tileByCoordinates)

@@ -114,6 +114,79 @@ class AIBehaviourTest
     }
 
     @Test
+    void adjacentNpcKeepsAttackingWhenMeleeIsAlreadyEquipped()
+    {
+        setVictimPosition(2, 3);
+        npc.setWeapon(weapon(WeaponTypes.MELEE, 1));
+        npc.getInventory().add(weapon(WeaponTypes.RANGED, 5));
+
+        AIBehaviour.determineCombat(npc);
+
+        assertAction(KeyboardActionType.ATTACK);
+    }
+
+    @Test
+    void adjacentRangedNpcWithoutMeleeAttacksWithoutDroppingWeapon()
+    {
+        setVictimPosition(2, 3);
+        Weapon ranged = weapon(WeaponTypes.RANGED, 5);
+        npc.setWeapon(ranged);
+        npc.getInventory().getInventory().removeIf(item -> item instanceof Weapon);
+
+        AIBehaviour.determineCombat(npc);
+
+        assertSame(ranged, npc.getWeapon());
+        assertAction(KeyboardActionType.ATTACK);
+    }
+
+    @Test
+    void rangedNpcAtHalfHealthSwitchesToMeleeEvenAtDistance()
+    {
+        setVictimPosition(7, 3);
+        npc.setLevel(1);
+        npc.setHealth(10);
+        npc.setWeapon(weapon(WeaponTypes.RANGED, 5));
+        Weapon melee = weapon(WeaponTypes.MELEE, 1);
+        npc.getInventory().add(melee);
+
+        AIBehaviour.determineCombat(npc);
+
+        assertSame(melee, npc.getWeapon());
+        assertTrue(npc.actions.isEmpty());
+    }
+
+    @Test
+    void woundedMeleeNpcMovesCloserInsteadOfSwitchingBackToRanged()
+    {
+        setVictimPosition(7, 3);
+        npc.setLevel(1);
+        npc.setHealth(9);
+        npc.setWeapon(weapon(WeaponTypes.MELEE, 1));
+        npc.getInventory().add(weapon(WeaponTypes.RANGED, 5));
+
+        AIBehaviour.determineCombat(npc);
+
+        assertEquals(WeaponTypes.MELEE, npc.getWeapon().getType());
+        assertAction(KeyboardActionType.EAST);
+    }
+
+    @Test
+    void rangedNpcAboveHalfHealthKeepsRangedCombat()
+    {
+        setVictimPosition(7, 3);
+        npc.setLevel(1);
+        npc.setHealth(11);
+        Weapon ranged = weapon(WeaponTypes.RANGED, 5);
+        npc.setWeapon(ranged);
+        npc.getInventory().add(weapon(WeaponTypes.MELEE, 1));
+
+        AIBehaviour.determineCombat(npc);
+
+        assertSame(ranged, npc.getWeapon());
+        assertAction(KeyboardActionType.ATTACK);
+    }
+
+    @Test
     void rangedAttackRespectsWeaponRange()
     {
         setVictimPosition(7, 3);

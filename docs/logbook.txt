@@ -1345,3 +1345,4 @@ Schritt 4: Idle-Timer an Game-Mode statt UI-State koppeln
             instead of NPCAction. Fixed a bug with OriginalMapPosition.
 2026-12-20: added a lot of tests. updated all dialogs. fixed a few bugs.
 2026-12-23: added save/load.
+2026-12-24: fixed some AI behariour.
