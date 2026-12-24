@@ -75,8 +75,8 @@ public class AStar
 
     private static void realInitialize(int rows, int cols, MapTile initialNode, MapTile finalNode, int defaultHvCost, int defaultDiagonalCost, Map ma)
     {
-        hvCost = hvCost;
-        diagonalCost = diagonalCost;
+        hvCost = defaultHvCost;
+        diagonalCost = defaultDiagonalCost;
         setInitialNode(initialNode);
         setFinalNode(finalNode);
         openList = new PriorityQueue<>(new Comparator<>()
@@ -315,4 +315,3 @@ public class AStar
     }
 
 }
-

@@ -176,6 +176,36 @@ class MapUtilsTest
     }
 
     @Test
+    void lineOfSightRejectsBlockingTilesEndpointsAndOutOfBounds()
+    {
+        Point start = new Point(1, 3);
+        Point target = new Point(6, 3);
+        assertTrue(MapUtils.hasLineOfSight(start, target));
+
+        fixture.map().mapTiles[4][3].setType(TileTypes.STONEWALL);
+        assertFalse(MapUtils.hasLineOfSight(start, target));
+        fixture.map().mapTiles[4][3].setType(TileTypes.GRASS);
+
+        fixture.map().mapTiles[start.x][start.y].setType(TileTypes.STONEWALL);
+        fixture.map().mapTiles[target.x][target.y].setType(TileTypes.STONEWALL);
+        assertTrue(MapUtils.hasLineOfSight(start, target));
+        assertFalse(MapUtils.hasLineOfSight(new Point(-1, 3), target));
+        assertFalse(MapUtils.hasLineOfSight(start, new Point(8, 3)));
+        assertThrows(NullPointerException.class, () -> MapUtils.hasLineOfSight(null, target));
+    }
+
+    @Test
+    void lineOfSightHandlesDiagonalWalls()
+    {
+        Point start = new Point(1, 1);
+        Point target = new Point(5, 4);
+        fixture.map().mapTiles[3][3].setType(TileTypes.WOODWALL);
+        assertFalse(MapUtils.hasLineOfSight(start, target));
+        fixture.map().mapTiles[3][3].setType(TileTypes.GRASS);
+        assertTrue(MapUtils.hasLineOfSight(start, target));
+    }
+
+    @Test
     void dayNightClassificationCoversEveryHour()
     {
         for (int hour = 0; hour < 24; hour++)

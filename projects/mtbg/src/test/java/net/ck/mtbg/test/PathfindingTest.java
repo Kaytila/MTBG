@@ -1,5 +1,6 @@
 package net.ck.mtbg.test;
 
+import net.ck.mtbg.backend.applications.Game;
 import net.ck.mtbg.map.Map;
 import net.ck.mtbg.map.MapTile;
 import net.ck.mtbg.map.TileTypes;
@@ -106,6 +107,68 @@ class PathfindingTest
     void startAtDestinationReturnsSingleTile()
     {
         assertEquals(List.of(fixture.map().mapTiles[1][1]), findPath(1, 1, 1, 1));
+    }
+
+    @Test
+    void repeatedSearchesAreIndependentAndUseCardinalCost()
+    {
+        List<MapTile> first = findPath(1, 1, 4, 3);
+        assertEquals(6, first.size());
+        for (int i = 1; i < first.size(); i++)
+        {
+            assertEquals(1, Math.abs(first.get(i).getX() - first.get(i - 1).getX())
+                    + Math.abs(first.get(i).getY() - first.get(i - 1).getY()));
+        }
+        assertEquals(1, AStar.getHvCost());
+        assertEquals(1000, AStar.getDiagonalCost());
+
+        List<MapTile> second = findPath(1, 1, 4, 3);
+        assertEquals(first.size(), second.size());
+        assertEquals(first.stream().map(MapTile::getMapPosition).toList(),
+                second.stream().map(MapTile::getMapPosition).toList());
+    }
+
+    @Test
+    void occupiedTilesCannotBePathNodes()
+    {
+        fixture.map().mapTiles[2][1].setLifeForm(Game.getCurrent().getCurrentPlayer());
+        for (int y = 0; y < 6; y++)
+        {
+            fixture.map().mapTiles[2][y].setBlocked(true);
+        }
+        assertTrue(findPath(1, 1, 3, 1).isEmpty());
+    }
+
+    @Test
+    void pathfindingSupportsRectangularMaps()
+    {
+        Map rectangular = new Map();
+        rectangular.setName("rectangular");
+        rectangular.setSize(new Point(4, 6));
+        rectangular.mapTiles = new MapTile[4][6];
+        for (int x = 0; x < 4; x++)
+        {
+            for (int y = 0; y < 6; y++)
+            {
+                MapTile tile = new MapTile(x, y);
+                tile.setMapPosition(new Point(x, y));
+                tile.setType(TileTypes.GRASS);
+                rectangular.mapTiles[x][y] = tile;
+            }
+        }
+        try
+        {
+            Game.getCurrent().setCurrentMap(rectangular);
+            AStar.initialize(6, 4, rectangular.mapTiles[0][0], rectangular.mapTiles[3][5], rectangular);
+            List<MapTile> path = AStar.findPath();
+            assertEquals(new Point(0, 0), path.get(0).getMapPosition());
+            assertEquals(new Point(3, 5), path.get(path.size() - 1).getMapPosition());
+            assertEquals(9, path.size());
+        }
+        finally
+        {
+            Game.getCurrent().setCurrentMap(fixture.map());
+        }
     }
 
     private List<MapTile> findPath(int startX, int startY, int endX, int endY)

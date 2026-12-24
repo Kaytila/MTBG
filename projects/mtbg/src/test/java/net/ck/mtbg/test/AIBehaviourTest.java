@@ -97,7 +97,7 @@ class AIBehaviourTest
         npc.setHostile(true);
         npc.setVictim(null);
 
-        assertDoesNotThrow(() -> AIBehaviour.determineCombat(npc));
+        assertDoesNotThrow(() -> AIBehaviour.determineAction(npc));
 
         assertAction(KeyboardActionType.SPACE);
     }

@@ -31,6 +31,7 @@ import net.ck.mtbg.util.communication.graphics.MapRenderRequestedEvent;
 import net.ck.mtbg.util.communication.graphics.PlayerPositionChanged;
 import net.ck.mtbg.util.communication.sound.GameStateChanged;
 import net.ck.mtbg.util.ui.RenderClock;
+import net.ck.mtbg.util.ui.WindowBuilder;
 import net.ck.mtbg.util.utils.GameUtils;
 import net.ck.mtbg.util.utils.MapUtils;
 import net.ck.mtbg.weather.WeatherManager;
@@ -693,7 +694,10 @@ public class Game implements Runnable, Serializable
             //}
         }
         //TODO currently stupid, but as the calculation does not work properly do it this way instead
-        MapUtils.calculateAllTileImages(Game.getCurrent().getCurrentMap());
+        if (WindowBuilder.getGridCanvas() != null)
+        {
+            MapUtils.calculateAllTileImages(Game.getCurrent().getCurrentMap());
+        }
     }
 
     public void saveGame()

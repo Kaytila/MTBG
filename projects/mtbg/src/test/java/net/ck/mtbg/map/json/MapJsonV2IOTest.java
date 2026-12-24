@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,27 +62,19 @@ class MapJsonV2IOTest
         assertEquals(42, readBack.getMap().getTiles().get(0).getLegacy().getId());
     }
 
-    @Test
-    void writeAndReadFileWorks() throws IOException
+    private static MapJsonV2 validModel()
     {
         MapJsonV2 model = new MapJsonV2();
-        model.setMap(new MapJsonV2.MapData());
-        model.getMap().setName("file_test_map");
-
-        Path tempFile = Files.createTempFile("map-json-v2-", ".json");
-        try
-        {
-            MapJsonV2IO.writeToFile(model, tempFile);
-            MapJsonV2 readBack = MapJsonV2IO.readFromFile(tempFile);
-
-            assertNotNull(readBack);
-            assertEquals(2, readBack.getSchemaVersion());
-            assertEquals("file_test_map", readBack.getMap().getName());
-        }
-        finally
-        {
-            Files.deleteIfExists(tempFile);
-        }
+        MapJsonV2.MapData map = new MapJsonV2.MapData();
+        map.setName("valid");
+        map.setSize(MapJsonV2.PositionData.fromPoint(new Point(2, 2)));
+        MapJsonV2.TileData tile = new MapJsonV2.TileData();
+        tile.setPosition(MapJsonV2.PositionData.fromPoint(new Point(1, 1)));
+        tile.setType("GRASS");
+        tile.setInventoryItemIds(List.of());
+        map.getTiles().add(tile);
+        model.setMap(map);
+        return model;
     }
 
     @Test
@@ -133,5 +126,71 @@ class MapJsonV2IOTest
         assertEquals("ENTER", resultTile.getExit().getMessage().getMessageType());
         assertTrue(resultTile.getExit().getMessage().isRepeat());
         assertNull(resultTile.getLegacy());
+    }
+
+    private static void assertInvalid(MapJsonV2 model)
+    {
+        assertThrows(IOException.class, () -> MapJsonV2IO.fromJson(MapJsonV2IO.toJson(model)));
+    }
+
+    @Test
+    void writeAndReadFileWorks() throws IOException
+    {
+        MapJsonV2 model = new MapJsonV2();
+        model.setMap(new MapJsonV2.MapData());
+        model.getMap().setName("file_test_map");
+        model.getMap().setSize(MapJsonV2.PositionData.fromPoint(new Point(1, 1)));
+
+        Path tempFile = Files.createTempFile("map-json-v2-", ".json");
+        try
+        {
+            MapJsonV2IO.writeToFile(model, tempFile);
+            MapJsonV2 readBack = MapJsonV2IO.readFromFile(tempFile);
+
+            assertNotNull(readBack);
+            assertEquals(2, readBack.getSchemaVersion());
+            assertEquals("file_test_map", readBack.getMap().getName());
+        }
+        finally
+        {
+            Files.deleteIfExists(tempFile);
+        }
+    }
+
+    @Test
+    void rejectsUnsupportedSchemaAndInvalidMapContents() throws IOException
+    {
+        MapJsonV2 unsupported = validModel();
+        unsupported.setSchemaVersion(3);
+        assertInvalid(unsupported);
+
+        MapJsonV2 invalidSize = validModel();
+        invalidSize.getMap().setSize(MapJsonV2.PositionData.fromPoint(new Point(0, 1)));
+        assertInvalid(invalidSize);
+
+        MapJsonV2 invalidType = validModel();
+        invalidType.getMap().getTiles().get(0).setType("NOT_A_TILE");
+        assertInvalid(invalidType);
+
+        MapJsonV2 outside = validModel();
+        outside.getMap().getTiles().get(0).setPosition(MapJsonV2.PositionData.fromPoint(new Point(3, 0)));
+        assertInvalid(outside);
+    }
+
+    @Test
+    void rejectsDuplicatePositionsMissingFieldsAndTrailingJson() throws IOException
+    {
+        MapJsonV2 duplicate = validModel();
+        duplicate.getMap().getTiles().add(duplicate.getMap().getTiles().get(0));
+        assertThrows(IOException.class, () -> MapJsonV2IO.fromJson(MapJsonV2IO.toJson(duplicate)));
+
+        MapJsonV2 missingType = validModel();
+        missingType.getMap().getTiles().get(0).setType(null);
+        assertThrows(IOException.class, () -> MapJsonV2IO.fromJson(MapJsonV2IO.toJson(missingType)));
+
+        String validJson = MapJsonV2IO.toJson(validModel());
+        assertThrows(IOException.class, () -> MapJsonV2IO.fromJson(validJson + "{}"));
+        assertThrows(IOException.class, () -> MapJsonV2IO.fromJson(
+                "{\"schemaVersion\":2,\"map\":null}"));
     }
 }

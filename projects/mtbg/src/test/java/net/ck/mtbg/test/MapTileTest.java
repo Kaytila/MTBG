@@ -4,6 +4,8 @@ import net.ck.mtbg.map.MapTile;
 import net.ck.mtbg.map.TileTypes;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class MapTileTest
@@ -56,5 +58,42 @@ class MapTileTest
         assertTrue(tile.isLocked());
         tile.setLock(null);
         assertFalse(tile.isLocked());
+    }
+
+    @Test
+    void everyTileTypeHasDefinedMovementSightAndInventorySemantics()
+    {
+        for (TileTypes type : TileTypes.values())
+        {
+            MapTile tile = new MapTile(0, 0);
+            tile.setType(type);
+            assertDoesNotThrow(tile::isBlocked, type.name());
+            assertDoesNotThrow(tile::isOpenable, type.name());
+            assertDoesNotThrow(tile::isBlocksLOS, type.name());
+            assertDoesNotThrow(tile::hasInventory, type.name());
+            assertEquals(type.name().endsWith("OPEN"), tile.isOpen(), type.name());
+        }
+    }
+
+    @Test
+    void waterAndVegetationClassificationIsConsistent()
+    {
+        for (TileTypes type : List.of(TileTypes.RIVERE, TileTypes.RIVERN, TileTypes.RIVER,
+                TileTypes.RIVERS, TileTypes.RIVERW, TileTypes.OCEAN, TileTypes.SHALLOWOCEAN,
+                TileTypes.REEF))
+        {
+            MapTile tile = new MapTile(0, 0);
+            tile.setType(type);
+            assertTrue(tile.isBlocked(), type.name());
+            assertFalse(tile.isBlocksLOS(), type.name());
+            assertFalse(tile.hasInventory(), type.name());
+        }
+        for (TileTypes type : List.of(TileTypes.LIGHTFOREST, TileTypes.BUSHES, TileTypes.BUSH,
+                TileTypes.DENSEFOREST))
+        {
+            MapTile tile = new MapTile(0, 0);
+            tile.setType(type);
+            assertEquals(type == TileTypes.DENSEFOREST, tile.isBlocksLOS(), type.name());
+        }
     }
 }

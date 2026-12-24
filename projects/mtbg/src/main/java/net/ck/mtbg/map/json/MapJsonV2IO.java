@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Streaming JSON reader/writer for the Map JSON v2 DTO model.
@@ -257,7 +259,65 @@ public final class MapJsonV2IO
                     p.skipChildren();
                 }
             }
+            if (p.nextToken() != null)
+            {
+                throw new IOException("Trailing JSON after map document");
+            }
+            validate(model);
             return model;
+        }
+    }
+
+    private static void validate(MapJsonV2 model) throws IOException
+    {
+        if (model.getSchemaVersion() != 2)
+        {
+            throw new IOException("Unsupported map schema version: " + model.getSchemaVersion());
+        }
+        MapJsonV2.MapData map = model.getMap();
+        if (map == null || map.getSize() == null || map.getTiles() == null)
+        {
+            throw new IOException("Map, size and tiles are required");
+        }
+        int width = map.getSize().getX();
+        int height = map.getSize().getY();
+        if (width <= 0 || height <= 0)
+        {
+            throw new IOException("Map size must be positive");
+        }
+        Set<String> positions = new HashSet<>();
+        for (MapJsonV2.TileData tile : map.getTiles())
+        {
+            if (tile == null || tile.getPosition() == null)
+            {
+                throw new IOException("Tile position is required");
+            }
+            int x = tile.getPosition().getX();
+            int y = tile.getPosition().getY();
+            if (x < 0 || y < 0 || x >= width || y >= height)
+            {
+                throw new IOException("Tile position outside map: " + x + "," + y);
+            }
+            if (!positions.add(x + "," + y))
+            {
+                throw new IOException("Duplicate tile position: " + x + "," + y);
+            }
+            if (tile.getType() == null)
+            {
+                throw new IOException("Tile type is required");
+            }
+            try
+            {
+                net.ck.mtbg.map.TileTypes.valueOf(tile.getType());
+            }
+            catch (IllegalArgumentException ex)
+            {
+                throw new IOException("Invalid tile type: " + tile.getType(), ex);
+            }
+            if (tile.getInventoryItemIds() == null)
+            {
+                throw new IOException("Tile inventory list is required");
+            }
         }
     }
 
@@ -574,4 +634,3 @@ public final class MapJsonV2IO
         }
     }
 }
-

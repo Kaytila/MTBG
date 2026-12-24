@@ -127,6 +127,21 @@ public class PlayerTest
     }
 
     @Test
+    void mapWrappingFlagDoesNotAllowOutOfBoundsMovement()
+    {
+        fixture.map().setWrapping(true);
+        placePlayer(0, 0);
+        for (AbstractKeyboardAction direction : List.of(new NorthAction(), new WestAction()))
+        {
+            PlayerAction action = new PlayerAction(direction);
+            player.doAction(action);
+            assertFalse(action.isSuccess());
+            assertEquals(new Point(0, 0), player.getMapPosition());
+            assertSame(player, fixture.map().mapTiles[0][0].getLifeForm());
+        }
+    }
+
+    @Test
     void opensAndClosesEachDoorType()
     {
         TileTypes[][] doors = {
@@ -577,6 +592,35 @@ public class PlayerTest
     }
 
     @Test
+    void successfulMapSwitchUpdatesPositionOccupancyAndStateEvents()
+    {
+        Map destination = createDestinationMap();
+        destination.setGameState(net.ck.mtbg.backend.state.GameState.COMBAT);
+        MapTile exit = fixture.map().mapTiles[0][0];
+        exit.setTargetMap("destination");
+        exit.setTargetCoordinates(new Point(1, 1));
+        PositionEvents events = new PositionEvents();
+        EventBus.getDefault().register(events);
+        try
+        {
+            assertTrue(player.switchMap());
+            assertSame(destination, Game.getCurrent().getCurrentMap());
+            assertEquals(new Point(1, 1), player.getMapPosition());
+            assertSame(player, destination.mapTiles[1][1].getLifeForm());
+            assertFalse(fixture.map().getLifeForms().contains(player));
+            assertNull(exit.getLifeForm());
+            assertFalse(exit.isBlocked());
+            assertEquals(net.ck.mtbg.backend.state.GameState.COMBAT,
+                    net.ck.mtbg.backend.state.GameStateMachine.getCurrent().getCurrentState());
+            assertEquals(List.of(new Point(1, 1)), events.positions);
+        }
+        finally
+        {
+            EventBus.getDefault().unregister(events);
+        }
+    }
+
+    @Test
     void npcRejectsOutOfBoundsExitDestinationsWithoutChangingMaps()
     {
         Map destination = createDestinationMap();
@@ -597,6 +641,28 @@ public class PlayerTest
             assertTrue(fixture.map().getLifeForms().contains(npc));
             assertFalse(destination.getLifeForms().contains(npc));
         }
+    }
+
+    @Test
+    void npcCanSwitchToChildMapWithoutChangingPlayerCurrentMap()
+    {
+        Map child = createDestinationMap();
+        Game.getCurrent().getMaps().remove(child);
+        fixture.map().setChildMaps(new ArrayList<>(List.of(child)));
+        NPC npc = fixture.track(new NPC(13, new Point(2, 2)));
+        MapTile exit = fixture.map().mapTiles[2][2];
+        exit.setLifeForm(npc);
+        exit.setBlocked(true);
+        exit.setTargetMap("destination");
+        exit.setTargetCoordinates(new Point(1, 1));
+        fixture.map().getLifeForms().add(npc);
+
+        assertTrue(npc.switchMap());
+        assertSame(fixture.map(), Game.getCurrent().getCurrentMap());
+        assertEquals(new Point(1, 1), npc.getMapPosition());
+        assertSame(npc, child.mapTiles[1][1].getLifeForm());
+        assertFalse(fixture.map().getLifeForms().contains(npc));
+        assertTrue(child.getLifeForms().contains(npc));
     }
 
     private Map createDestinationMap()

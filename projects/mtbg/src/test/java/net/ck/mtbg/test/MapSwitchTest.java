@@ -147,6 +147,61 @@ class MapSwitchTest
         assertTrue(sourceMap.mapTiles[1][1].isBlocked());
     }
 
+    @Test
+    void switchMapFindsChildMapAndUsesTileMapPosition()
+    {
+        originalMaps = Game.getCurrent().getMaps();
+        originalCurrentMap = Game.getCurrent().getCurrentMap();
+        Map source = createMap("source", 4, 4);
+        Map target = createMap("child-target", 4, 4);
+        source.setChildMaps(new ArrayList<>(List.of(target)));
+        Game.getCurrent().setMaps(new ArrayList<>(List.of(source)));
+        Game.getCurrent().setCurrentMap(source);
+
+        DummyEntity entity = new DummyEntity(89, new Point(1, 1));
+        source.getLifeForms().add(entity);
+        source.mapTiles[1][1].setLifeForm(entity);
+        source.mapTiles[1][1].setBlocked(true);
+        source.mapTiles[1][1].setTargetMap("child-target");
+        source.mapTiles[1][1].setTargetCoordinates(new Point(2, 2));
+        target.mapTiles[2][2].x = 99;
+        target.mapTiles[2][2].y = 99;
+
+        assertTrue(entity.switchMap());
+        assertSame(target, Game.getCurrent().getCurrentMap());
+        assertEquals(new Point(2, 2), entity.getMapPosition());
+        assertSame(entity, target.mapTiles[2][2].getLifeForm());
+    }
+
+    @Test
+    void blockedOrMissingChildTargetLeavesSourceUntouched()
+    {
+        originalMaps = Game.getCurrent().getMaps();
+        originalCurrentMap = Game.getCurrent().getCurrentMap();
+        Map source = createMap("source", 4, 4);
+        Map target = createMap("child-target", 4, 4);
+        source.setChildMaps(new ArrayList<>(List.of(target)));
+        Game.getCurrent().setMaps(new ArrayList<>(List.of(source)));
+        Game.getCurrent().setCurrentMap(source);
+        DummyEntity entity = new DummyEntity(90, new Point(1, 1));
+        source.getLifeForms().add(entity);
+        source.mapTiles[1][1].setLifeForm(entity);
+        source.mapTiles[1][1].setBlocked(true);
+        source.mapTiles[1][1].setTargetMap("child-target");
+        source.mapTiles[1][1].setTargetCoordinates(new Point(2, 2));
+        target.mapTiles[2][2].setBlocked(true);
+
+        assertFalse(entity.switchMap());
+        assertSame(source, Game.getCurrent().getCurrentMap());
+        assertEquals(new Point(1, 1), entity.getMapPosition());
+        assertSame(entity, source.mapTiles[1][1].getLifeForm());
+        assertTrue(source.mapTiles[1][1].isBlocked());
+
+        source.mapTiles[1][1].setTargetMap("missing");
+        assertFalse(entity.switchMap());
+        assertSame(entity, source.mapTiles[1][1].getLifeForm());
+    }
+
     private static final class DummyEntity extends AbstractEntity
     {
         private final Point originalMapPosition;

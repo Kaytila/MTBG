@@ -827,9 +827,10 @@ public abstract class AbstractEntity implements LifeForm, Serializable
         Point target = exit.getTargetCoordinates();
         logger.info("mapname: {}, target Tile coordinates: {}", mapName, target);
 
-        for (Map m : Game.getCurrent().getMaps())
+        for (Map root : Game.getCurrent().getMaps())
         {
-            if (m.getName().equalsIgnoreCase(mapName))
+            Map m = findMapByName(root, mapName);
+            if (m != null)
             {
                 m.initialize();
                 logger.debug("mapname: {}", mapName);
@@ -855,7 +856,7 @@ public abstract class AbstractEntity implements LifeForm, Serializable
                 oldMap.getLifeForms().remove(this);
                 Game.getCurrent().setCurrentMap(m);
                 logger.debug("current map after: {}", Game.getCurrent().getCurrentMap());
-                this.getMapPosition().move(targetTile.x, targetTile.y);
+                this.getMapPosition().move(targetTile.getX(), targetTile.getY());
                 targetTile.setBlocked(true);
                 logger.info("player map pos: {}", this.getMapPosition());
                 logger.debug("target tile: {}", targetTile);
@@ -876,6 +877,26 @@ public abstract class AbstractEntity implements LifeForm, Serializable
         logger.warn("map switch aborted: target map {} not found", mapName);
         logger.info("end: switching map");
         return false;
+    }
+
+    protected Map findMapByName(Map map, String name)
+    {
+        if (map.getName() != null && map.getName().equalsIgnoreCase(name))
+        {
+            return map;
+        }
+        if (map.getChildMaps() != null)
+        {
+            for (Map child : map.getChildMaps())
+            {
+                Map match = findMapByName(child, name);
+                if (match != null)
+                {
+                    return match;
+                }
+            }
+        }
+        return null;
     }
 
     protected void castSpell(AbstractAction action)

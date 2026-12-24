@@ -924,9 +924,10 @@ public class NPC extends AbstractEntity
         {
             logger.debug("NPC {} map name: {}, target Tile: {}", this.getId(), mapName, target);
         }
-        for (Map m : Game.getCurrent().getMaps())
+        for (Map root : Game.getCurrent().getMaps())
         {
-            if (m.getName().equalsIgnoreCase(mapName))
+            Map m = findMapByName(root, mapName);
+            if (m != null)
             {
                 MapTile oldTile = MapUtils.getMapTileByCoordinates(oldMap, currentPosition.x, currentPosition.y);
                 MapTile targetTile = MapUtils.getMapTileByCoordinates(m, target.x, target.y);
@@ -951,7 +952,7 @@ public class NPC extends AbstractEntity
                 {
                     m.getLifeForms().add(this);
                 }
-                this.setMapPosition(new Point(targetTile.x, targetTile.y));
+                this.setMapPosition(new Point(targetTile.getX(), targetTile.getY()));
                 targetTile.setBlocked(true);
                 targetTile.setLifeForm(this);
                 if (GameConfiguration.debugNPC)

@@ -1359,3 +1359,4 @@ Schritt 4: Idle-Timer an Game-Mode statt UI-State koppeln
             •
             Added clear-shot, obstruction, and static-NPC tests.
             AI and map utility tests pass.
+2026-12-24: updated regression test.
