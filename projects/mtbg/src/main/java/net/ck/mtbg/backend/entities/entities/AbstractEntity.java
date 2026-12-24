@@ -184,6 +184,11 @@ public abstract class AbstractEntity implements LifeForm, Serializable
 
     public void setVictim(LifeForm victim)
     {
+        if (victim == null)
+        {
+            this.victim = null;
+            return;
+        }
         if (!(victim.getState().equals(LifeFormState.DEAD)))
         {
             this.victim = victim;

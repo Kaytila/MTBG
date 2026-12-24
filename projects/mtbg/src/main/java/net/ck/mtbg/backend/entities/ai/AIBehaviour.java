@@ -33,6 +33,12 @@ public class AIBehaviour
 {
     public static void determineCombat(LifeForm e)
     {
+        if (e.getVictim() == null)
+        {
+            logger.warn("NPC {} is hostile without a victim; waiting", e.getId());
+            e.doAction(new NPCAction(new SpaceAction()));
+            return;
+        }
         if (Objects.requireNonNull(MapUtils.getMapTileByCoordinatesAsPoint(e.getMapPosition())).isHidden())
         {
             //noinspection PointlessBooleanExpression
@@ -276,24 +282,27 @@ public class AIBehaviour
                 logger.debug("ncp {} has reached target", e.getId());
             }
 
-            if (e.getSchedule() != null)
-            {
-                if (!e.getSchedule().getActivities().isEmpty())
-                {
-                    ScheduleActivity currentActivity = e.getSchedule().getCurrentlyActiveActivity();
-                    if (currentActivity != null && currentActivity.isActive())
-                    {
-                        if (GameConfiguration.debugSchedule)
-                        {
-                            logger.debug("npc: {} current activity reached, set inactive, move to next one", e.getId());
-                        }
-                        currentActivity.setActive(false);
-                        e.getSchedule().moveToNextScheduleActivity();
-                    }
-                }
-            }
-            e.setRunningAction(null);
+            completeCurrentScheduleActivity(e);
         }
+    }
+
+    private static void completeCurrentScheduleActivity(LifeForm e)
+    {
+        Schedule schedule = e.getSchedule();
+        if (schedule != null && !schedule.getActivities().isEmpty())
+        {
+            ScheduleActivity activity = schedule.getCurrentlyActiveActivity();
+            if (activity != null && activity.isActive())
+            {
+                if (GameConfiguration.debugSchedule)
+                {
+                    logger.debug("npc {} completed current schedule activity", e.getId());
+                }
+                activity.setActive(false);
+                schedule.moveToNextScheduleActivity();
+            }
+        }
+        e.setRunningAction(null);
     }
 
     /**
@@ -434,8 +443,16 @@ public class AIBehaviour
                         }
                         if (activity.getAction() != null)
                         {
-                            e.setRunningAction(activity.getAction());
-                            e.doAction(new NPCAction(activity.getAction()));
+                            AbstractKeyboardAction action = activity.getAction();
+                            if (action.getType() == KeyboardActionType.MOVE)
+                            {
+                                e.setRunningAction(action);
+                            }
+                            e.doAction(new NPCAction(action));
+                            if (action.getType() != KeyboardActionType.MOVE)
+                            {
+                                completeCurrentScheduleActivity(e);
+                            }
                         }
                     }
 

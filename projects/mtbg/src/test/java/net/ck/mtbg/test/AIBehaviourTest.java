@@ -92,6 +92,17 @@ class AIBehaviourTest
     }
 
     @Test
+    void hostileNpcWithoutVictimWaitsInsteadOfThrowing()
+    {
+        npc.setHostile(true);
+        npc.setVictim(null);
+
+        assertDoesNotThrow(() -> AIBehaviour.determineCombat(npc));
+
+        assertAction(KeyboardActionType.SPACE);
+    }
+
+    @Test
     void adjacentMeleeAttacksVictim()
     {
         setVictimPosition(2, 3);
@@ -342,8 +353,8 @@ class AIBehaviourTest
 
         npc.actions.clear();
         AIBehaviour.determineAction(npc);
-        assertTrue(activity.isActive());
-        assertSame(activity.getAction(), npc.getRunningAction());
+        assertFalse(activity.isActive());
+        assertNull(npc.getRunningAction());
         assertAction(KeyboardActionType.SOUTH);
     }
 
@@ -357,8 +368,30 @@ class AIBehaviourTest
         assertTrue(npc.actions.isEmpty());
         Game.getCurrent().getGameTime().setCurrentHour(7);
         AIBehaviour.determineAction(npc);
-        assertTrue(activity.isActive());
+        assertFalse(activity.isActive());
+        assertNull(npc.getRunningAction());
         assertAction(KeyboardActionType.EAST);
+    }
+
+    @Test
+    void completedOneShotScheduleActionDoesNotBlockFollowingActivity()
+    {
+        ScheduleActivity first = activity(6, new EastAction());
+        ScheduleActivity second = activity(6, new SouthAction());
+        Schedule schedule = schedule(first, second);
+
+        AIBehaviour.determineAction(npc);
+        assertAction(KeyboardActionType.EAST);
+        assertFalse(first.isActive());
+        assertNull(npc.getRunningAction());
+        assertSame(second, schedule.getCurrentlyActiveActivity());
+
+        npc.actions.clear();
+        AIBehaviour.determineAction(npc);
+        assertAction(KeyboardActionType.SOUTH);
+        assertFalse(second.isActive());
+        assertNull(npc.getRunningAction());
+        assertSame(first, schedule.getCurrentlyActiveActivity());
     }
 
     @Test
