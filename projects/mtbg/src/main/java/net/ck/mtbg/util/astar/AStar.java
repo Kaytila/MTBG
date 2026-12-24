@@ -273,7 +273,8 @@ public class AStar
             {
                 //logger.debug("adjecent node: {}", adjacentNode.getMapPosition());
             }
-            if (!adjacentNode.isBlocked() || adjacentNode.isOpenable())
+            if (!adjacentNode.isBlocked() || adjacentNode.isOpenable()
+                    || adjacentNode.equals(finalNode))
             {
                 if (GameConfiguration.debugASTAR == true)
                 {

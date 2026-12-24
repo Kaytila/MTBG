@@ -18,7 +18,7 @@ import net.ck.mtbg.util.communication.keyboard.gameactions.*;
 import org.apache.commons.lang3.Range;
 
 import java.awt.*;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 @Getter
@@ -101,92 +101,31 @@ public class NPCUtils
     }
 
 
-    /**
-     * Helper method, dumb calculation - move towards the player for attacking in melee
-     * need to write the opposite for fleeing
-     */
     public static NPCAction calculateVictimDirection(LifeForm n)
     {
-        Point sourcePoint = n.getMapPosition();
-        Point targetPoint = n.getVictim().getMapPosition();
-        if (GameConfiguration.debugNPC == true)
+        Point source = n.getMapPosition();
+        Point target = n.getVictim().getMapPosition();
+        if (source.x != target.x)
         {
-            logger.info("source Point: {}", sourcePoint);
-            logger.info("target Point: {}", targetPoint);
-        }
-        // NPC is more to the east
-        if (sourcePoint.x > targetPoint.x)
-        {
-            if (GameConfiguration.debugNPC == true)
+            int nextX = source.x + Integer.signum(target.x - source.x);
+            if (!MapUtils.lookAhead(nextX, source.y))
             {
-                logger.info("NPC is more to the east, move west.");
-            }
-            if (!(MapUtils.lookAhead(sourcePoint.x - 1, sourcePoint.y)))
-            {
-                if (GameConfiguration.debugNPC == true)
-                {
-                    logger.info("tile to the west is free, move");
-                }
-                return new NPCAction(new WestAction());
+                return new NPCAction(nextX < source.x ? new WestAction() : new EastAction());
             }
         }
-
-        // NPC is more to the west, move east
-        if (sourcePoint.x < targetPoint.x)
+        if (source.y != target.y)
         {
-            if (GameConfiguration.debugNPC == true)
+            int nextY = source.y + Integer.signum(target.y - source.y);
+            if (!MapUtils.lookAhead(source.x, nextY))
             {
-                logger.info("NPC is more to the west, move east");
-            }
-            if (!(MapUtils.lookAhead(sourcePoint.x + 1, sourcePoint.y)))
-            {
-                if (GameConfiguration.debugNPC == true)
-                {
-                    logger.info("Tile to the east is free, move east");
-                }
-                return new NPCAction(new EastAction());
+                return new NPCAction(nextY < source.y ? new NorthAction() : new SouthAction());
             }
         }
-
-        // NPC is more to the south, move north
-        if (sourcePoint.y > targetPoint.y)
-        {
-            if (GameConfiguration.debugNPC == true)
-            {
-                logger.info("npc is more to the south, move north");
-            }
-            if (!(MapUtils.lookAhead(sourcePoint.x, sourcePoint.y - 1)))
-            {
-                if (GameConfiguration.debugNPC == true)
-                {
-                    logger.info("tile to the north is free, move north");
-                }
-                return new NPCAction(new NorthAction());
-            }
-        }
-
-        // NPC is more to the north, move south
-        if (sourcePoint.y < targetPoint.y)
-        {
-            if (GameConfiguration.debugNPC == true)
-            {
-                logger.info("npc is more to the north, move south");
-            }
-            if (!(MapUtils.lookAhead(sourcePoint.x, sourcePoint.y + 1)))
-            {
-                if (GameConfiguration.debugNPC == true)
-                {
-                    logger.info("tile to the south is free, move south");
-                }
-                return new NPCAction(new SouthAction());
-            }
-        }
-        return new NPCAction(new SpaceAction());
+        return calculateVictimDirectionAStar(n);
     }
 
     public static NPCAction calculateVictimDirectionAStar(LifeForm n)
     {
-        //TODO
         Point sourcePoint = n.getMapPosition();
         Point targetPoint = n.getVictim().getMapPosition();
         if (GameConfiguration.debugNPC == true)
@@ -194,14 +133,22 @@ public class NPCUtils
             logger.debug("source: {}", sourcePoint);
             logger.debug("target: {}", targetPoint);
         }
-        AStar.initialize(Game.getCurrent().getCurrentMap().getSize().y, Game.getCurrent().getCurrentMap().getSize().x, MapUtils.getMapTileByCoordinatesAsPoint(sourcePoint), MapUtils.getMapTileByCoordinatesAsPoint(targetPoint), Game.getCurrent().getCurrentMap());
-        ArrayList<MapTile> path = (ArrayList<MapTile>) AStar.findPath();
+        MapTile start = MapUtils.getMapTileByCoordinatesAsPoint(sourcePoint);
+        MapTile target = MapUtils.getMapTileByCoordinatesAsPoint(targetPoint);
+        if (start == null || target == null)
+        {
+            return new NPCAction(new SpaceAction());
+        }
+        AStar.initialize(Game.getCurrent().getCurrentMap().getSize().y,
+                Game.getCurrent().getCurrentMap().getSize().x, start, target,
+                Game.getCurrent().getCurrentMap());
+        List<MapTile> path = AStar.findPath();
 
         if (GameConfiguration.debugNPC == true)
         {
             logger.debug("A* path result: size={}", path.size());
         }
-        if (path.isEmpty())
+        if (path.size() < 2)
         {
             if (GameConfiguration.debugNPC == true)
             {
@@ -210,36 +157,24 @@ public class NPCUtils
             return new NPCAction(new SpaceAction());
         }
 
-        for (MapTile node : path)
+        MapTile node = path.get(1);
+        int deltaX = node.getX() - sourcePoint.x;
+        int deltaY = node.getY() - sourcePoint.y;
+        if (deltaX > 0)
         {
-            logger.info(node);
-            if (node.getMapPosition().equals(n.getMapPosition()))
-            {
-                logger.debug("start node");
-            }
-            else
-            {
-                //logger.info(node);
-                if (node.x > n.getMapPosition().x)
-                {
-                    return (new NPCAction(new EastAction()));
-                }
-
-                else if (node.x < n.getMapPosition().x)
-                {
-                    return (new NPCAction(new WestAction()));
-                }
-
-                else if (node.y > n.getMapPosition().y)
-                {
-                    return (new NPCAction(new SouthAction()));
-                }
-
-                else if (node.y < n.getMapPosition().y)
-                {
-                    return (new NPCAction(new NorthAction()));
-                }
-            }
+            return new NPCAction(new EastAction());
+        }
+        if (deltaX < 0)
+        {
+            return new NPCAction(new WestAction());
+        }
+        if (deltaY > 0)
+        {
+            return new NPCAction(new SouthAction());
+        }
+        if (deltaY < 0)
+        {
+            return new NPCAction(new NorthAction());
         }
         return new NPCAction(new SpaceAction());
     }

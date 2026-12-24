@@ -292,6 +292,47 @@ class AIBehaviourTest
     }
 
     @Test
+    void pursuitRoutesAroundObstacleUsingAStarDetour()
+    {
+        setVictimPosition(0, 3);
+        fixture.map().mapTiles[2][3].setBlocked(true);
+        fixture.map().mapTiles[2][2].setBlocked(true);
+        fixture.map().mapTiles[2][1].setBlocked(true);
+        fixture.map().mapTiles[2][4].setBlocked(true);
+
+        AIBehaviour.determineCombat(npc);
+
+        assertAction(KeyboardActionType.SOUTH);
+    }
+
+    @Test
+    void unreachableVictimMakesNpcWait()
+    {
+        setVictimPosition(0, 3);
+        for (int y = 0; y < 10; y++)
+        {
+            fixture.map().mapTiles[2][y].setBlocked(true);
+        }
+
+        AIBehaviour.determineCombat(npc);
+
+        assertAction(KeyboardActionType.SPACE);
+    }
+
+    @Test
+    void rangedNpcMovesTowardClearFiringPositionAroundObstacle()
+    {
+        setVictimPosition(7, 3);
+        npc.setWeapon(weapon(WeaponTypes.RANGED, 5));
+        fixture.map().mapTiles[5][3].setType(TileTypes.STONEWALL);
+        fixture.map().mapTiles[5][4].setType(TileTypes.STONEWALL);
+
+        AIBehaviour.determineCombat(npc);
+
+        assertAction(KeyboardActionType.NORTH);
+    }
+
+    @Test
     void patrolConsumesQueuedActionBeforePlanning()
     {
         npc.getQueuedActions().addEntry(new SouthAction());

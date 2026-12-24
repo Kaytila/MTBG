@@ -13,6 +13,26 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MapJsonV2IOTest
 {
+    private static MapJsonV2 validModel()
+    {
+        MapJsonV2 model = new MapJsonV2();
+        MapJsonV2.MapData map = new MapJsonV2.MapData();
+        map.setName("valid");
+        map.setSize(MapJsonV2.PositionData.fromPoint(new Point(2, 2)));
+        MapJsonV2.TileData tile = new MapJsonV2.TileData();
+        tile.setPosition(MapJsonV2.PositionData.fromPoint(new Point(1, 1)));
+        tile.setType("GRASS");
+        tile.setInventoryItemIds(List.of());
+        map.getTiles().add(tile);
+        model.setMap(map);
+        return model;
+    }
+
+    private static void assertInvalid(MapJsonV2 model)
+    {
+        assertThrows(IOException.class, () -> MapJsonV2IO.fromJson(MapJsonV2IO.toJson(model)));
+    }
+
     @Test
     void roundTripStringKeepsCoreFields() throws IOException
     {
@@ -60,21 +80,6 @@ class MapJsonV2IOTest
         assertEquals(5, readBack.getMap().getTiles().get(0).getPosition().getY());
         assertEquals("GRASS", readBack.getMap().getTiles().get(0).getType());
         assertEquals(42, readBack.getMap().getTiles().get(0).getLegacy().getId());
-    }
-
-    private static MapJsonV2 validModel()
-    {
-        MapJsonV2 model = new MapJsonV2();
-        MapJsonV2.MapData map = new MapJsonV2.MapData();
-        map.setName("valid");
-        map.setSize(MapJsonV2.PositionData.fromPoint(new Point(2, 2)));
-        MapJsonV2.TileData tile = new MapJsonV2.TileData();
-        tile.setPosition(MapJsonV2.PositionData.fromPoint(new Point(1, 1)));
-        tile.setType("GRASS");
-        tile.setInventoryItemIds(List.of());
-        map.getTiles().add(tile);
-        model.setMap(map);
-        return model;
     }
 
     @Test
@@ -126,11 +131,6 @@ class MapJsonV2IOTest
         assertEquals("ENTER", resultTile.getExit().getMessage().getMessageType());
         assertTrue(resultTile.getExit().getMessage().isRepeat());
         assertNull(resultTile.getLegacy());
-    }
-
-    private static void assertInvalid(MapJsonV2 model)
-    {
-        assertThrows(IOException.class, () -> MapJsonV2IO.fromJson(MapJsonV2IO.toJson(model)));
     }
 
     @Test
