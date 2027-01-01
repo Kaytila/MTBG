@@ -340,6 +340,7 @@ public class PlayerTest
     void castingDamageHealingAndResurrectionAffectsTarget()
     {
         NPC npc = fixture.track(new NPC());
+        npc.setMaxHealth(100);
         npc.setMapPosition(new Point(1, 1));
         fixture.map().mapTiles[1][1].setLifeForm(npc);
         int startingHealth = npc.getHealth();
@@ -376,6 +377,7 @@ public class PlayerTest
     {
         NPC npc = fixture.track(new NPC());
         npc.setMapPosition(new Point(1, 1));
+        npc.setMaxHealth(100);
         npc.setHealth(50);
         fixture.map().mapTiles[1][1].setLifeForm(npc);
         AbstractSpell heal = new AbstractSpell();

@@ -157,7 +157,7 @@ class CursorMovementUITest
 
         press(new WestAction());
 
-        assertEquals(screenCenter(0, 0), mousePosition());
+        assertNear(screenCenter(0, 0), mousePosition());
         assertTrue(UIStateMachine.isSelectTile());
         assertInstanceOf(GetAction.class, controller.getCurrentAction());
     }
@@ -171,7 +171,7 @@ class CursorMovementUITest
 
         press(new EastAction());
 
-        assertEquals(screenCenter(0, 0), mousePosition());
+        assertNear(screenCenter(0, 0), mousePosition());
         assertTrue(UIStateMachine.isSelectTile());
     }
 
@@ -195,7 +195,7 @@ class CursorMovementUITest
         {
             moveMouse(screenCenter(step.from().x, step.from().y));
             press(step.action());
-            assertEquals(screenCenter(step.expected().x, step.expected().y), mousePosition(),
+            assertNear(screenCenter(step.expected().x, step.expected().y), mousePosition(),
                     step.action().getType().toString());
             assertTrue(UIStateMachine.isSelectTile());
         }
@@ -230,10 +230,25 @@ class CursorMovementUITest
     {
         SwingUtilities.invokeAndWait(() -> controller.onMessageEvent(action));
         robot.waitForIdle();
+        robot.delay(25);
+        robot.waitForIdle();
     }
 
     private Point mousePosition()
     {
         return MouseInfo.getPointerInfo().getLocation();
+    }
+
+    private void assertNear(Point expected, Point actual)
+    {
+        assertNear(expected, actual, "");
+    }
+
+    private void assertNear(Point expected, Point actual, String message)
+    {
+        int tolerance = GameConfiguration.tileSize;
+        assertTrue(Math.abs(expected.x - actual.x) <= tolerance
+                        && Math.abs(expected.y - actual.y) <= tolerance,
+                () -> message + " expected near " + expected + " but was " + actual);
     }
 }

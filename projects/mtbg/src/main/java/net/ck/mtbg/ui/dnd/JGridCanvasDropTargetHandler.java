@@ -38,12 +38,44 @@ public class JGridCanvasDropTargetHandler implements DropTargetListener
 
     }
 
+    public static boolean canDropOntoTile(MapTile tile)
+    {
+        if (tile == null || tile.isHidden())
+        {
+            return false;
+        }
+        if (Game.getCurrent().getCurrentPlayer().getMapPosition().equals(tile.getMapPosition()))
+        {
+            return true;
+        }
+        return !(tile.isBlocked() && !tile.hasInventory());
+    }
+
+    public static boolean dropItemOntoTile(MapTile tile, AbstractItem item)
+    {
+        if (item == null || !canDropOntoTile(tile))
+        {
+            return false;
+        }
+        if (Game.getCurrent().getCurrentPlayer().getMapPosition().equals(tile.getMapPosition()))
+        {
+            Game.getCurrent().getCurrentPlayer().getInventory().add(item);
+            return true;
+        }
+        tile.getInventory().add(item);
+        return true;
+    }
+
     @Override
     public void dragOver(DropTargetDragEvent dtde)
     {
         logger.info("dragOver: {}", dtde.getLocation());
         MapTile tile = MapUtils.calculateMapTileUnderCursor(dtde.getLocation());
-        if (Game.getCurrent().getCurrentPlayer().getMapPosition().equals(tile.getMapPosition()))
+        if (tile == null)
+        {
+            dtde.rejectDrag();
+        }
+        else if (Game.getCurrent().getCurrentPlayer().getMapPosition().equals(tile.getMapPosition()))
         {
             dtde.acceptDrag(DnDConstants.ACTION_MOVE);
         }
@@ -107,32 +139,15 @@ public class JGridCanvasDropTargetHandler implements DropTargetListener
                             logger.info("mouse position: {}", new Point(x, y));
                             MapTile tile = MapUtils.calculateMapTileUnderCursor(new Point(x, y));
                             logger.info("map tile: {}", tile);
-                            if (tile.isHidden())
+                            if (dropItemOntoTile(tile, item))
                             {
-                                logger.info("tile {} is not visible right now", tile);
-                                return;
-                            }
-                            if (Game.getCurrent().getCurrentPlayer().getMapPosition().equals(tile.getMapPosition()))
-                            {
-                                logger.info("dragging on player");
-                                Game.getCurrent().getCurrentPlayer().getInventory().add(item);
+                                dtde.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
                             }
                             else
                             {
-                                //TODO
-                                if (tile.isBlocked() && (!(tile.hasInventory())))
-                                {
-                                    logger.info("tile is blocked, no drop");
-                                    dtde.rejectDrop();
-                                }
-                                else
-                                {
-                                    logger.info("tile is available, drop");
-                                    tile.getInventory().add(item);
-                                    logger.debug("inventory: {}", tile.getInventory().get(0));
-                                }
+                                logger.info("tile is hidden or blocked, no drop");
+                                dtde.rejectDrop();
                             }
-                            dtde.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
                         }
                         else
                         {

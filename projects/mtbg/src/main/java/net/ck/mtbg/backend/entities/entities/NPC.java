@@ -44,27 +44,13 @@ import java.util.List;
 @ToString
 public class NPC extends AbstractEntity
 {
-    private NPC(boolean restoration)
-    {
-        mobasks = new Hashtable<>();
-        setQueuedActions(new CommandQueue());
-    }
-
-    public static NPC forRestoration()
-    {
-        return new NPC(true);
-    }
-
     private Hashtable<String, String> mobasks;
-
     private boolean hostile;
-
     /**
      * describes whether a npc is moving or not (outside of schedules)
      * return true - meaning static, or false, meaning moving
      */
     private boolean isStatic;
-
     /**
      * helper variable - does the npc have a ranged weapon?
      */
@@ -89,11 +75,16 @@ public class NPC extends AbstractEntity
      * does the NPC have a full schedule?
      */
     private Schedule schedule;
-
     /**
      * what action is currently running on NPC
      */
     private AbstractKeyboardAction runningAction;
+
+    private NPC(boolean restoration)
+    {
+        mobasks = new Hashtable<>();
+        setQueuedActions(new CommandQueue());
+    }
 
     public NPC(Integer i, Point p)
     {
@@ -143,7 +134,6 @@ public class NPC extends AbstractEntity
 
     }
 
-
     public NPC(NPC that)
     {
         this(
@@ -175,22 +165,6 @@ public class NPC extends AbstractEntity
         setMaxHealth(that.getMaxHealth());
     }
 
-    private void equipDefaultWeapon()
-    {
-        Weapon defaultWeapon = ItemManager.getWeaponList().get(1);
-        if (defaultWeapon == null)
-        {
-            return;
-        }
-        if (!getInventory().contains(defaultWeapon))
-        {
-            getInventory().add(defaultWeapon);
-        }
-        if (getWeapon() == null)
-        {
-            wieldWeapon(defaultWeapon);
-        }
-    }
 
     public NPC(int id, boolean aStatic, boolean ranged, boolean hostile, boolean patrolling, boolean lightSource, int level, Point mapPosition, Schedule schedule, Attributes attributes, Point originalMapPosition, Point originalTargetMapPosition, Point targetMapPosition, Hashtable<String, String> mobasks, AbstractKeyboardAction runningAction, int armorClass, CommandQueue queuedActions, int currImage, int health, Hashtable<Weapon, AbstractItem> holdEquipment, Inventory inventory, int lightrange, LifeFormState state, NPCType type)
     {
@@ -239,6 +213,28 @@ public class NPC extends AbstractEntity
         }
 
         setDefaultImage(ImageUtils.loadImage("lifeforms" + File.separator + this.getType(), "image0"));
+    }
+
+    public static NPC forRestoration()
+    {
+        return new NPC(true);
+    }
+
+    private void equipDefaultWeapon()
+    {
+        Weapon defaultWeapon = ItemManager.getWeaponList().get(1);
+        if (defaultWeapon == null)
+        {
+            return;
+        }
+        if (!getInventory().contains(defaultWeapon))
+        {
+            getInventory().add(defaultWeapon);
+        }
+        if (getWeapon() == null)
+        {
+            wieldWeapon(defaultWeapon);
+        }
     }
 
     public void setOriginalTargetMapPosition(Point originalTargetMapPosition)

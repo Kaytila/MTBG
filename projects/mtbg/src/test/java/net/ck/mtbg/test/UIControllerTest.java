@@ -272,6 +272,7 @@ class UIControllerTest
         spell.setId(2);
         spell.setName("Heal");
         NPC npc = fixture.track(new NPC());
+        npc.setMaxHealth(100);
         npc.setHealth(50);
         target.setLifeForm(npc);
         controller.setCurrentSpellInHand(spell);
